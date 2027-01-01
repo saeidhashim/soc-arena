@@ -563,19 +563,67 @@ window.COURSE = {
       title: "Frameworks, models and risk language",
       blurb: "Kill Chain, Diamond, Pyramid of Pain, ATT&CK, CVSS. The vocabulary that gets you taken seriously.",
       soccer: "Framework names are not the point. Knowing which one to reach for in a ticket is.",
-      draft: true,
       lessons: [
-        L("Kill Chain and Unified Kill Chain", "Reading", 10, null),
-        L("Diamond Model", "Reading", 9, null),
-        L("Pyramid of Pain", "Reading", 9, null),
-        L("ATT&CK: tactics vs techniques", "Reading", 12, null),
-        L("CVSS metrics and scoring", "Reading", 11, null),
-        L("Vulnerability, exploit, risk", "Reading", 9, null),
-        L("Access control and data classification", "Reading", 10, null),
-        L("Build a Navigator layer", "Practice", 18, null)
+        L("Kill Chain and Unified Kill Chain", "Reading", 10, [
+          { p: "The Cyber Kill Chain splits an intrusion into seven stages: reconnaissance, weaponisation, delivery, exploitation, installation, command and control, actions on objective. It is a narrative skeleton, and its value is that it tells you where you are in the story." },
+          { p: "Its weakness is that it was built for perimeter malware. Modern intrusions loop: an attacker establishes access, escalates, moves, and goes back to installation. The Unified Kill Chain fixes that by adding a second half, from discovery and privilege escalation through to actions on objective, and by allowing the phases to repeat." },
+          { code: "# the question the kill chain answers in a ticket:\n# \"where in the intrusion is this alert?\"\n# delivery  -> a phish landed\n# installation -> a persistence mechanism appeared\n# C2 -> a beacon is checking in\n# actions on objective -> data is leaving" },
+          { callout: { eyebrow: "In practice", p: "Use it to orient a reader fast: 'this is command and control, not delivery' tells the next analyst what to look for and what to ignore." } }
+        ]),
+        L("Diamond Model", "Reading", 9, [
+          { p: "Four corners: adversary, infrastructure, capability, victim. Every event sits at the centre, and the value is that you can pivot around the diamond. From the infrastructure you may find other victims; from the capability you may find other infrastructure." },
+          { p: "For an L1 the useful move is the pivot: an IP seen in one alert is infrastructure. Searching that IP across the estate is a diamond pivot, and it is how a single alert becomes a scope." },
+          { callout: { eyebrow: "Triage habit", p: "When you have one indicator, ask which corner it belongs to, then pivot to the other three. That is the whole model in one sentence." } }
+        ]),
+        L("Pyramid of Pain", "Reading", 9, [
+          { p: "Indicators are not equal. At the bottom are hashes and IP addresses: trivial for an attacker to change, so blocking them costs them almost nothing. At the top are tactics, techniques and procedures: how they work, which is expensive to change." },
+          { ul: ["Hash, IP, domain: easy to change, low pain.", "Network and host artefacts: harder, medium pain.", "Tools: they have to replace their tooling.", "TTPs: they have to relearn their job."] },
+          { p: "This is why a detection on 'encoded PowerShell from a document' outlives a blocklist of forty IPs. When you write a ticket, say which level your indicator sits at, because it tells the reader how long the fix will last." }
+        ]),
+        L("ATT&CK: tactics vs techniques", "Reading", 12, [
+          { p: "ATT&CK is a matrix of what attackers do. The <strong>tactic</strong> is the goal, the why: persistence, privilege escalation, credential access. The <strong>technique</strong> is the how: T1053 scheduled task, T1003 OS credential dumping. Sub-techniques get more specific." },
+          { p: "Read a technique page in two minutes: the description, the procedure examples (real groups that used it), and the detection section. That is enough to know whether your telemetry could see it." },
+          { code: "# the mapping you will use most at L1\nT1110 brute force              -> failed logons, 4625\nT1053 scheduled task           -> 4698, Sysmon 1\nT1059.001 PowerShell           -> 4688 with -enc, Sysmon 1\nT1071 application layer C2     -> DNS and proxy logs\nT1003 credential dumping       -> Sysmon 10, LSASS access" },
+          { callout: { eyebrow: "Why it matters", p: "ATT&CK is the shared language between a detection, a ticket and a job interview. 'T1110, and the rule caught it' is a sentence that lands." } }
+        ]),
+        L("CVSS metrics and scoring", "Reading", 11, [
+          { p: "CVSS scores a vulnerability from 0 to 10 on its intrinsic properties. The base score has two halves: exploitability (attack vector, complexity, privileges required, user interaction) and impact (confidentiality, integrity, availability)." },
+          { p: "The score is not risk. A 9.8 on a service you do not expose is not urgent; a 6.5 on your internet-facing VPN is. Risk is score times exposure times business value, and the base score only supplies the first term." },
+          { code: "# reading a vector string\nCVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H  -> 9.8\n# AV:N network reachable, AC:L easy, PR:N no auth needed, UI:N no user action\n# that combination on an exposed host is the one to fix tonight" },
+          { callout: { eyebrow: "Interview answer", p: "Say the score is the start of the conversation, not the end: exposure and asset value decide priority." } }
+        ]),
+        L("Vulnerability, exploit, risk", "Reading", 9, [
+          { p: "Three words people use interchangeably and should not. A <strong>vulnerability</strong> is a weakness. An <strong>exploit</strong> is code or a method that uses it. <strong>Risk</strong> is the chance and the impact of that happening to you." },
+          { p: "A vulnerability with no exploit and no exposure is a ticket. A vulnerability with a public exploit and an exposed host is an incident waiting to happen. The difference is context you have to gather, not a number you can look up." },
+          { p: "This matters in triage because vulnerability alerts arrive with scores attached and no context. Your job is to add the context, not to repeat the score." }
+        ]),
+        L("Access control and data classification", "Reading", 10, [
+          { p: "Two ideas that decide how bad a breach is. Access control models describe who can reach what: discretionary, mandatory, role-based, attribute-based. Most enterprise estates are role-based with a long tail of exceptions, and the exceptions are where incidents start." },
+          { p: "Data classification tells you what the data is worth: public, internal, confidential, restricted. The categories that matter in security work are PII (personal), PHI (health), PSI (payment) and intellectual property, because each carries a legal obligation once it leaks." },
+          { callout: { eyebrow: "Why an L1 should care", p: "The same alert is a different severity depending on what the host holds. A workstation with a finance share is not the same as a lab machine, and the ticket should say so." } }
+        ]),
+        L("Build a Navigator layer", "Practice", 18, [
+          { p: "ATT&CK Navigator is a heat map of techniques. Build a layer with twelve techniques, then map each one to the log source in your own lab that would catch it." },
+          { code: "# the layer is a JSON file\n{\"name\": \"My SOC Arena layer\",\n \"techniques\": [\n   {\"techniqueID\": \"T1053\", \"score\": 1, \"comment\": \"4698 + Sysmon 1\"},\n   {\"techniqueID\": \"T1003\", \"score\": 1, \"comment\": \"Sysmon 10 LSASS\"}\n ]}" },
+          { p: "The value is the gap you find. A technique with no log source beside it is a detection you cannot build yet, and knowing that is the point of the exercise." }
+        ])
       ],
       practical: { slug: "attack-navigator", title: "Twelve techniques, twelve log sources", min: 70, xp: 180, brief: "Build an ATT&CK Navigator layer for twelve techniques, map each to the log source in your own lab that would catch it, then score three CVEs and rank them.", steps: [{ t: "Pick twelve techniques", s: "From the M13 chain" }, { t: "Map each to a log source", s: "In your own lab" }, { t: "Score three CVEs", s: "CVSS metrics" }, { t: "Rank and justify", s: "One paragraph" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Kill Chain", q: "Which kill chain phase is a beacon checking in every 60 seconds?", opts: ["Delivery", "Exploitation", "Command and control", "Actions on objective"], a: 2, why: "A regular outbound check-in is C2. Delivery was the phish or the exploit that got them in." },
+          { cat: "Kill Chain", q: "Why was the Unified Kill Chain introduced?", opts: ["To replace ATT&CK", "Because modern intrusions loop and include post-compromise phases", "To score vulnerabilities", "To classify data"], a: 1, why: "The original chain assumed a perimeter malware model. The unified version adds discovery, escalation and repeat phases." },
+          { cat: "Diamond", q: "What are the four corners of the Diamond Model?", opts: ["Adversary, infrastructure, capability, victim", "Confidentiality, integrity, availability, risk", "Tactic, technique, procedure, tool", "Detect, contain, eradicate, recover"], a: 0, why: "The diamond lets you pivot between them; finding the infrastructure can reveal other victims." },
+          { cat: "Pyramid", q: "Which indicator is cheapest for an attacker to change?", opts: ["A TTP", "A tool", "An IP address", "A registry key"], a: 2, why: "IPs sit at the bottom of the pyramid of pain. Blocking one costs the attacker almost nothing." },
+          { cat: "Pyramid", q: "Why do TTP detections outlast indicator blocks?", opts: ["They are easier to write", "They describe how the attacker works, which is expensive to change", "They need no data", "They never false positive"], a: 1, why: "Changing a technique means relearning the job, which is why TTP-level detection lasts." },
+          { cat: "ATT&CK", q: "In ATT&CK, what is the difference between a tactic and a technique?", opts: ["Tactic is the tool, technique is the goal", "Tactic is the goal, technique is how it is achieved", "They are synonyms", "Tactic is technical, technique is strategic"], a: 1, why: "Persistence is a tactic; a scheduled task is a technique." },
+          { cat: "ATT&CK", q: "Which technique ID covers brute force?", opts: ["T1053", "T1110", "T1003", "T1071"], a: 1, why: "T1110 brute force. T1053 is scheduled task, T1003 credential dumping, T1071 application layer C2." },
+          { cat: "CVSS", q: "A CVSS 9.8 on a service that is not exposed to the network means what?", opts: ["Fix it tonight regardless", "The score is intrinsic severity, not your risk; exposure decides priority", "Ignore it", "The score is wrong"], a: 1, why: "Risk needs exposure and asset value. The base score only describes the vulnerability." },
+          { cat: "Risk", q: "What separates a vulnerability from risk?", opts: ["Nothing", "Risk includes the chance and impact of it being exploited in your environment", "A vulnerability is always worse", "Risk is only about money"], a: 1, why: "Vulnerability is the weakness; risk is what could happen to you because of it." },
+          { cat: "Data", q: "Which classification matters legally the moment it leaks?", opts: ["Internal notes", "PII and PHI", "Public marketing", "Open source code"], a: 1, why: "Personal and health data carry legal obligations. That changes the severity of an otherwise routine alert." }
+        ]
+      }
     },
 
     {
@@ -583,19 +631,68 @@ window.COURSE = {
       title: "Detection engineering and Sigma",
       blurb: "Write three rules, convert them to SPL and Wazuh, prove each fires, then tune one down.",
       soccer: "A rule you have not seen fire is a rule you do not have.",
-      draft: true,
       lessons: [
-        L("Anatomy of a detection", "Reading", 11, null),
-        L("False positive, false negative, benign", "Reading", 10, null),
-        L("The tuning loop", "Reading", 10, null),
-        L("The Sigma rule format", "Reading", 12, null),
-        L("Sigma to SPL and to Wazuh XML", "Reading", 12, null),
-        L("Regex for triage", "Reading", 10, null),
-        L("Detection as code", "Reading", 9, null),
-        L("Write and prove three rules", "Practice", 25, null)
+        L("Anatomy of a detection", "Reading", 11, [
+          { p: "Every useful detection has the same five parts: the behaviour, the data that shows it, the logic that isolates it, the threshold that makes it meaningful, and the response it deserves." },
+          { ul: ["<strong>Behaviour</strong>: what the attacker does, in plain words. 'A document process launches an encoded shell.'", "<strong>Data</strong>: the log source and fields that would show it. Sysmon event 1, parent and command line.", "<strong>Logic</strong>: the condition that separates it from normal. parent ends with winword.exe AND command contains -enc.", "<strong>Threshold</strong>: how many, how often, over what window.", "<strong>Response</strong>: alert, ticket, or page."] },
+          { p: "Write those five lines before you write any query. A rule without them is a query somebody saved." },
+          { callout: { eyebrow: "The one thing to remember", p: "Start from the behaviour, not the query. A query that matches something interesting but describes no behaviour is not a detection." } }
+        ]),
+        L("False positive, false negative, benign", "Reading", 10, [
+          { p: "Three different things, often confused. A <strong>false positive</strong> is an alert on activity that is not malicious. A <strong>false negative</strong> is malicious activity that produced no alert. <strong>Benign</strong> is a true positive that turned out to be legitimate: the behaviour really happened, it just was not an attack." },
+          { p: "The distinction matters because the fixes are different. False positives mean the logic is too broad. False negatives mean a gap. Benign true positives mean the rule worked and the environment needs an exception." },
+          { p: "A rule that fires on a legitimate admin tool every Tuesday is not broken. It is doing its job; the environment needs a documented exception, and the rule needs a comment saying why." }
+        ]),
+        L("The tuning loop", "Reading", 10, [
+          { p: "Tuning is a loop, not a one-off: run it, read every alert, classify each one, change one thing, run it again. Changing several things at once means you learn nothing about which change mattered." },
+          { code: "# the loop, written down\n1. run the rule over 7 days of data\n2. count: how many alerts, on how many hosts\n3. classify each: true / benign / false\n4. change exactly one of: scope, threshold, exclusion, level\n5. rerun, compare the count\n6. write the note: what changed and what would make you undo it" },
+          { callout: { eyebrow: "Discipline", p: "One change at a time. The moment you change two things, you cannot tell which one fixed it, and next month nobody can reconstruct why the rule looks like that." } }
+        ]),
+        L("The Sigma rule format", "Reading", 12, [
+          { p: "Sigma is a vendor-neutral way to write a detection. You describe the logic once, then convert it to whatever query language your SIEM uses. It is YAML, and the structure is small enough to learn in one sitting." },
+          { code: "title: Encoded PowerShell from an Office process\nid: 4f1c2a3e-0000-4000-8000-000000000001\nstatus: experimental\ndescription: A document process launching PowerShell with an encoded command\nreferences:\n  - https://attack.mitre.org/techniques/T1059/001/\nlogsource:\n  product: windows\n  category: process_creation\ndetection:\n  selection:\n    ParentImage|endswith:\n      - '\\\\winword.exe'\n      - '\\\\excel.exe'\n    Image|endswith: '\\\\powershell.exe'\n    CommandLine|contains: '-enc'\n  condition: selection\nfalsepositives:\n  - Legitimate macro-driven automation\nlevel: high\ntags:\n  - attack.execution\n  - attack.t1059.001" },
+          { p: "The fields that make a Sigma rule useful are the boring ones: <em>falsepositives</em>, <em>level</em>, and the ATT&CK tags. They are what the next analyst reads before deciding whether to trust it." }
+        ]),
+        L("Sigma to SPL and to Wazuh XML", "Reading", 12, [
+          { p: "Conversion is mechanical until it is not. Most of a Sigma rule translates cleanly; the parts that do not are the ones worth knowing." },
+          { code: "# the same rule as SPL\nindex=main sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventCode=1\n| eval parent=lower(ParentImage), img=lower(Image)\n| where (like(parent, \"%\\\\winword.exe\") OR like(parent, \"%\\\\excel.exe\"))\n  AND like(img, \"%\\\\powershell.exe\")\n  AND like(CommandLine, \"%-enc%\")\n| table _time, host, User, parent, img, CommandLine" },
+          { ul: ["<strong>Field names differ</strong>: Sysmon in Splunk is XmlWinEventLog, in Wazuh it is different again.", "<strong>Wildcards differ</strong>: endswith becomes a like with a leading %, and case handling is explicit.", "<strong>Condition logic</strong>: a Sigma 'selection and not filter' becomes a where clause you have to write carefully.", "<strong>What never survives</strong>: assumptions about field extraction. If the field is not extracted, the rule silently matches nothing."] },
+          { callout: { eyebrow: "Prove it", p: "After conversion, run the rule against a known-bad event and a known-good one. If it fires on neither, it is broken, not quiet." } }
+        ]),
+        L("Regex for triage", "Reading", 10, [
+          { p: "You do not need to be a regex expert. You need six patterns that cover almost every triage question." },
+          { code: "^                       start of string\n$                       end of string\n\\\\s                      any whitespace\n\\\\S                      anything but whitespace\n.*                      anything, greedy\n(?<name>...)            a named capture group\n[abc]                   one of these characters" },
+          { p: "The practical use: pull a value out of a message you cannot otherwise parse, and match a known pattern such as an encoded PowerShell flag or a base64 blob. Keep it tight; a loose regex in a detection is a false positive generator." },
+          { p: "Test every regex against real lines before it goes near a rule. Ten lines that should match and ten that should not, and check both." }
+        ]),
+        L("Detection as code", "Reading", 9, [
+          { p: "Rules kept in a wiki rot. Rules kept in a repository get reviewed, versioned and tested, and you can answer 'why does this rule look like this' from the commit history." },
+          { p: "The minimum version: Sigma files in a git repo, one directory per log source, a pull request for every change, and a note in the commit message saying what the rule detects and why it changed." },
+          { p: "That is also how a detection engineer's portfolio looks, which is worth remembering when you build one in M22." }
+        ]),
+        L("Write and prove three rules", "Practice", 25, [
+          { p: "Three rules, each written as Sigma, converted to SPL and to Wazuh XML, and each proven to fire using an Atomic Red Team test inside your lab." },
+          { ul: ["Encoded PowerShell from a document process.", "A new service installed on a workstation.", "A cron entry that downloads and executes."] },
+          { p: "For each one, record: the behaviour, the data source, the converted queries, the atomic test you ran, the alert it produced, and one false positive you then tuned away." },
+          { callout: { eyebrow: "Why this is the module that gets you hired", p: "Anyone can write a query. Proving a rule fires, then tuning it, is the thing that separates a detection engineer from someone who reads about detections." } }
+        ])
       ],
       practical: { slug: "sigma-rules", title: "Three rules, proven", min: 90, xp: 220, brief: "Write Sigma rules for encoded PowerShell, a new service and a suspicious cron, convert each to SPL and Wazuh, run the matching Atomic Red Team test, prove each fires, then tune one to remove a false positive.", steps: [{ t: "Write three Sigma rules", s: "One per behaviour" }, { t: "Convert to SPL and XML", s: "sigmac or pySigma" }, { t: "Run the matching atomics", s: "Inside the lab only" }, { t: "Tune one down", s: "Remove a false positive" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Anatomy", q: "What are the five parts of a detection?", opts: ["Query, index, time, user, host", "Behaviour, data, logic, threshold, response", "Rule, alert, ticket, SLA, closure", "Tactic, technique, procedure, tool, group"], a: 1, why: "Behaviour first. A query without a described behaviour is just a saved search." },
+          { cat: "Anatomy", q: "A rule fires on a legitimate admin tool every Tuesday. What is it?", opts: ["A false positive", "A false negative", "A benign true positive", "A broken rule"], a: 2, why: "The behaviour genuinely happened; it just was not an attack. The fix is a documented exception, not deleting the rule." },
+          { cat: "Anatomy", q: "Malicious activity happens and nothing alerts. What is that?", opts: ["False positive", "False negative", "Benign true positive", "True negative"], a: 1, why: "A false negative is a gap: the behaviour occurred and the detection missed it." },
+          { cat: "Tuning", q: "Why change one thing at a time when tuning?", opts: ["It is faster", "Otherwise you cannot tell which change mattered", "The SIEM requires it", "It avoids false positives"], a: 1, why: "Multiple simultaneous changes destroy the evidence of what worked." },
+          { cat: "Sigma", q: "What problem does Sigma solve?", opts: ["Storing logs", "Writing a detection once and converting it to different SIEM query languages", "Encrypting rules", "Scoring risk"], a: 1, why: "Sigma is vendor-neutral detection logic, converted to SPL, Wazuh XML, or whatever the platform needs." },
+          { cat: "Sigma", q: "Which Sigma fields matter most to the next analyst?", opts: ["Title and id", "falsepositives, level and ATT&CK tags", "Status and author", "Description only"], a: 1, why: "They tell the reader how noisy it is, how serious, and what behaviour it maps to." },
+          { cat: "Sigma", q: "A converted rule fires on neither a known-bad nor a known-good event. What is wrong?", opts: ["The rule is quiet", "It is broken: a field is not extracted or the logic never matches", "The data is missing", "The level is too low"], a: 1, why: "Prove both directions after conversion. Firing on nothing at all is a broken rule, not a tuned one." },
+          { cat: "Regex", q: "Which regex captures a value for later use?", opts: ["[abc]", ".*", "(?<name>...)", "^"], a: 2, why: "A named capture group lets the pipeline refer to the value as a field." },
+          { cat: "Regex", q: "Why test a regex on lines that should NOT match?", opts: ["To check performance", "Because a loose pattern matching too much is a false positive generator", "It is optional", "To validate the syntax"], a: 1, why: "Over-matching is the usual failure. Both directions need testing." },
+          { cat: "Process", q: "Why keep detection rules in a git repository?", opts: ["To back up files", "Versioning and review give you the history of why a rule looks like it does", "It makes them faster", "It is required by Sigma"], a: 1, why: "Detection as code means the rule's history is answerable, which is what stops ruleset archaeology." }
+        ]
+      }
     },
 
     {
