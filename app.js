@@ -435,6 +435,23 @@ function renderBlocks(body) {
   }).join("");
 }
 
+function finishNext(slug, i) {
+  const m = getMod(slug);
+  if (!isDone(m, i)) {
+    S.lessons[lkey(m, i)] = Date.now();
+    if (window.Cloud && Cloud.ready()) { Cloud.pushLesson(m.id, i); Cloud.pushProfile(S); }
+  }
+  const box = $("#note");
+  if (box) {
+    const v = box.value.trim();
+    if (v && v !== (S.notes[lkey(m, i)] || "")) S.notes[lkey(m, i)] = v;
+    else if (!v) delete S.notes[lkey(m, i)];
+  }
+  save();
+  if (window.Cloud && Cloud.ready()) Cloud.pushProfile(S);
+  location.href = i + 1 < m.lessons.length ? lessonUrl(m, i + 1) : modUrl(m);
+}
+
 function completeLesson(m, i, silent) {
   if (isDone(m, i)) { toast("Already done"); return; }
   S.lessons[lkey(m, i)] = Date.now();
@@ -473,9 +490,9 @@ function lessonPage() {
           <div class="txt">
             <h3>${done ? "Done" : "Finished this one?"}</h3>
           </div>
-          ${done
-            ? (next ? `<a class="btn ghost" href="${lessonUrl(m, i + 1)}">Next lesson</a>` : `<a class="btn ghost" href="${modUrl(m)}">Back to the module</a>`)
-            : `<button class="btn" onclick="App.finish('${m.slug}',${i})" ${l.body ? "" : "disabled"}>${l.body ? "Mark as done" : "Not written yet"}</button>`}
+          ${l.body
+            ? `<button class="btn" onclick="App.finishNext('${m.slug}',${i})">${next ? "Next lesson" : "Finish module"}</button>`
+            : `<button class="btn" disabled>Not written yet</button>`}
         </div>
 
         <div class="transcript" style="margin-top:18px">
@@ -1017,7 +1034,7 @@ function saveName() {
   toast('Saved. Hello, ' + v);
 }
 
-window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), saveName, askReset, closeReset, doReset, saveNote, pick, next, retake, submitPractical, showHint, authTab, authGo, magic, signOut, navigate, rerender: () => renderRoute() };
+window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), finishNext, saveName, askReset, closeReset, doReset, saveNote, pick, next, retake, submitPractical, showHint, authTab, authGo, magic, signOut, navigate, rerender: () => renderRoute() };
 
 const MAP = { home, module: modulePage, lesson: lessonPage, video: videoPage, test: testPage, practical: practicalPage, practice: practicePage, progress: progressPage, notes: notesPage, path: pathPage, auth: authPage };
 const ROUTES = {
