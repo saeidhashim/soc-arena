@@ -453,3 +453,42 @@ textarea:focus{outline:none;border-color:#C9C9CF;box-shadow:0 0 0 3px rgba(255,2
 .transcript .tline{display:flex;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
 .transcript .tline .tt{flex:0 0 56px;font-size:12px;color:var(--ash);font-variant-numeric:tabular-nums;padding-top:3px}
 .transcript .tline p{margin:0;font-size:15px;line-height:1.55;color:var(--graphite)}
+
+/* first-run name card */
+.namecard{padding:18px 20px;margin-bottom:16px}
+.namecard .who{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ash);margin-bottom:4px}
+.namecard h2{font-size:20px;margin:0 0 10px}
+.namerow{display:flex;gap:10px;align-items:center}
+.namerow input{flex:1;max-width:320px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.namecard .note{margin:8px 0 0;font-size:13px;color:var(--ash)}
+
+/* ---------- home: fit one laptop screen ---------- */
+@media (max-height:1080px){
+  body.home .page-head{margin-bottom:14px}
+  body.home .page-head h1{font-size:29px;margin-bottom:4px}
+  body.home .page-head .sub{font-size:13.5px}
+  body.home .stack,body.home .rail{gap:12px}
+  body.home .card{padding:18px 20px}
+  body.home .card.tight{padding:13px 16px}
+  body.home .continue{padding:16px 20px 18px}
+  body.home .continue .art{width:196px;right:10px}
+  body.home .continue h2{font-size:22px;margin:8px 0 4px}
+  body.home .continue .meta{font-size:13px;margin-bottom:8px}
+  body.home .continue .pct{margin-bottom:12px}
+  body.home .continue .guide .say{font-size:13px}
+  body.home .rows{margin-top:0}
+  body.home .row{padding:9px 4px}
+  body.home .row .name{font-size:15px}
+  body.home .row .small{font-size:12px;margin-top:0}
+  body.home .card-head{margin-bottom:2px}
+  body.home .card-head h2{font-size:18px}
+  body.home .level-num{font-size:34px}
+  body.home .level-tag{font-size:13px;margin-bottom:10px}
+  body.home .level-foot{font-size:12px;margin-top:7px}
+  body.home .streak-days{margin:10px 0 10px}
+  body.home .streak-days i{height:26px}
+  body.home .test-card h3{font-size:15.5px;margin:6px 0 3px}
+  body.home .test-card p{font-size:12.5px;margin:0 0 10px}
+  body.home .mini-icon{width:26px;height:26px;font-size:13px}
+  body.home .btn{padding:9px 16px}
+}

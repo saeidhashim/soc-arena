@@ -14,6 +14,7 @@ let S = (() => {
   try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || "{}")); }
   catch (e) { return fresh(); }
 })();
+S.name = S.name || "";
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
 
 const dayKey = (d) => { const x = d || new Date(); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
@@ -216,6 +217,7 @@ function rail() {
 /* ---------------- home ---------------- */
 function home() {
   mount("learn");
+  document.body.classList.add("home");
   const m = currentModule();
   const i = nextLesson(m);
   const l = m.lessons[i];
@@ -225,10 +227,20 @@ function home() {
   page.innerHTML = `
     <div class="page-head" style="margin-bottom:24px">
       <div>
-        <h1>${greeting()}, Saeid</h1>
+        <h1>${greeting()}${S.name ? ", " + esc(S.name) : ""}</h1>
         <p class="sub">Phase ${ph.id} of 5 · Module ${m.num} of 22 · ${overallPct()}% of the course</p>
       </div>
     </div>
+
+    ${(Cloud.email() && !S.name) ? `<div class="card namecard">
+      <div class="who">One thing first</div>
+      <h2>What should we call you?</h2>
+      <div class="namerow">
+        <input id="nameinput" type="text" maxlength="24" placeholder="Your name" autocomplete="given-name">
+        <button class="btn" onclick="App.saveName()">Save</button>
+      </div>
+      <p class="note">Only used to greet you on the home screen. You can change it later.</p>
+    </div>` : ""}
 
     <div class="split">
       <div class="stack">
@@ -976,7 +988,17 @@ async function signOut() {
 }
 
 /* ---------------- boot ---------------- */
-window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), saveNote, pick, next, retake, submitPractical, showHint, authTab, authGo, magic, signOut, navigate, rerender: () => renderRoute() };
+function saveName() {
+  const el = document.getElementById('nameinput');
+  const v = (el && el.value || '').trim().slice(0, 24);
+  if (!v) { toast('Type a name first'); return; }
+  S.name = v; save();
+  try { Cloud.pushProfile(S); } catch (e) {}
+  renderRoute();
+  toast('Saved. Hello, ' + v);
+}
+
+window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), saveName, saveNote, pick, next, retake, submitPractical, showHint, authTab, authGo, magic, signOut, navigate, rerender: () => renderRoute() };
 
 const MAP = { home, module: modulePage, lesson: lessonPage, video: videoPage, test: testPage, practical: practicalPage, practice: practicePage, progress: progressPage, notes: notesPage, path: pathPage, auth: authPage };
 const ROUTES = {
@@ -997,6 +1019,7 @@ function routeName() {
 }
 
 function renderRoute() {
+  document.body.classList.remove("home");
   params = new URLSearchParams(location.search);
   const name = routeName();
   (MAP[name] || home)();

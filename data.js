@@ -1470,7 +1470,7 @@ window.COURSE = {
   ],
 
   videos: [
-    { id: "v11", n: 11, title: "What a SOC actually does", module: 1, min: 3, file: "soc-arena-m1b.mp4",
+    { id: "v11", n: 11, title: "What a SOC actually does", module: 1, min: 3, file: "soc-arena-m1bb.mp4",
       chapters: [["00:00", "A building at night"], ["00:22", "One small room"], ["00:39", "What an alert is"], ["01:03", "The queue goes up"], ["01:40", "Not an attack"], ["01:55", "How long it sat"], ["02:05", "The job"], ["02:15", "Close"]],
       note: "A room full of people whose job is to notice.",
       script: [
@@ -1489,9 +1489,8 @@ window.COURSE = {
         ["01:55", "The number that matters most is how long an alert sits before a person looks at it. Hours make it worthless."],
         ["02:05", "So the job is not catching hackers all day. It is reading fast, deciding honestly, and writing down why."],
         ["02:16", "That is the room. The rest of this module gives you the queue, the lab, and your first search."],
-        ["02:24", "Next: tiers, escalation, and the ticket."]
       ] },
-    { id: "v1", n: 1, title: "The TCP handshake in logs", module: 4, min: 3, file: "soc-arena-v1d.mp4",
+    { id: "v1", n: 1, title: "The TCP handshake in logs", module: 4, min: 3, file: "soc-arena-v1f.mp4",
       chapters: [["00:00", "The call"], ["00:24", "Client and server"], ["00:42", "SYN, SYN-ACK, ACK"], ["01:14", "Packets, addresses, ports"], ["01:46", "The log"], ["01:55", "When it goes wrong"], ["02:42", "Beacon"], ["02:59", "How to read it"]],
       note: "What the three packets look like once a sensor has written them down.",
       script: [
@@ -1516,7 +1515,7 @@ window.COURSE = {
         ["02:59", "So when a network alert lands on your desk: look at the flags first, which is simply which of the three messages you have. Then count them. Then, and only then, look at what was carried."],
         ["03:15", "Next, read the networking lesson, then run the firewall log exercise."]
       ] },
-    { id: "v2", n: 2, title: "Sysmon process trees", module: 2, min: 2, file: "soc-arena-v2.mp4",
+    { id: "v2", n: 2, title: "Sysmon process trees", module: 2, min: 2, file: "soc-arena-v2b.mp4",
       chapters: [["00:00", "Parent and child"], ["00:10", "One event, three facts"], ["00:27", "A normal morning"], ["00:39", "The alert"], ["00:52", "Read the command line"], ["01:07", "Walk up"], ["01:15", "Walk down"], ["01:24", "The question at L1"], ["01:42", "Read the tree"]],
       note: "Why winword.exe spawning PowerShell is the whole alert.",
       script: [
