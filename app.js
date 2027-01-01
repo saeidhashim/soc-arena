@@ -6,7 +6,7 @@ const XP = { lesson: 40, checkpoint: 20, test: 150, practical: 200 };
 
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const params = new URLSearchParams(location.search);
+let params = new URLSearchParams(location.search);
 
 /* ---------------- state ---------------- */
 const fresh = () => ({ xp: 0, lessons: {}, checkpoints: {}, tests: {}, practicals: {}, notes: {}, streak: { n: 0, last: null, days: [] } });
@@ -43,6 +43,35 @@ function toast(msg) {
   el.classList.add("on");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("on"), 2200);
+}
+
+/* ---------------- accounts ---------------- */
+function renderAccount() {
+  const slot = $("#acct");
+  if (!slot) return;
+  const on = window.Cloud && Cloud.ready();
+  const u = on ? Cloud.user : null;
+  if (!on) { slot.innerHTML = `<span class="me">SH</span>`; return; }
+  slot.innerHTML = u
+    ? `<a class="me" href="auth.html" title="Signed in as ${esc(Cloud.email())}">${esc(Cloud.initials())}</a>`
+    : `<a class="chip" href="auth.html" style="text-decoration:none">Sign in</a>`;
+}
+
+async function syncOnBoot(rerender) {
+  if (!window.Cloud || !Cloud.ready()) return;
+  const u = await Cloud.init();
+  renderAccount();
+  Cloud.onChange(() => renderAccount());
+  if (!u) return;
+  try {
+    const remote = await Cloud.pull();
+    const empty = !remote || (!remote.lessons.length && !remote.tests.length && !remote.practicals.length && !remote.notes.length);
+    if (Cloud.merge(S, remote)) { save(); rerender(); }
+    if (empty && (Object.keys(S.lessons).length || Object.keys(S.notes).length || Object.keys(S.practicals).length)) {
+      Cloud.pushAll(S);
+      toast("Your progress is saved to your account");
+    }
+  } catch (e) { /* offline: local state still works */ }
 }
 
 /* ---------------- course helpers ---------------- */
@@ -117,19 +146,24 @@ function topbar(active) {
   ];
   return `<header class="topbar"><div class="topbar-inner">
     <a class="brand" href="index.html"><img src="soccer-face.png" alt="">${SITE}</a>
-    <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
+    <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" data-k="${k}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
     <div class="bar-right">
       <span class="chip">${S.streak.n || 0}-day streak</span>
       <span class="chip chip-xp">${(S.xp || 0).toLocaleString()} XP</span>
-      <span class="me" title="Level ${lv.level}">SH</span>
+      <span id="acct"><span class="me" title="Level ${lv.level}">SH</span></span>
     </div>
   </div></header>`;
 }
 
 function mount(active) {
-  const bar = document.createElement("div");
-  bar.innerHTML = topbar(active);
-  document.body.insertBefore(bar.firstChild, document.body.firstChild);
+  let bar = $(".topbar");
+  if (!bar) {
+    const holder = document.createElement("div");
+    holder.innerHTML = topbar(active);
+    document.body.insertBefore(holder.firstChild, document.body.firstChild);
+  } else {
+    document.querySelectorAll(".topbar .nav a").forEach(a => a.classList.toggle("on", a.dataset.k === active));
+  }
   touchStreak();
 }
 
@@ -346,8 +380,9 @@ function completeLesson(m, i, silent) {
   if (isDone(m, i)) { toast("Already done"); return; }
   S.lessons[lkey(m, i)] = Date.now();
   save();
+  if (window.Cloud && Cloud.ready()) { Cloud.pushLesson(m.id, i); Cloud.pushProfile(S); }
   award(XP.lesson, "lesson done");
-  if (!silent) setTimeout(() => location.reload(), 500);
+  if (!silent) setTimeout(() => App.rerender(), 450);
 }
 
 function lessonPage() {
@@ -419,6 +454,7 @@ function saveNote(k) {
   const v = $("#note").value;
   if (v.trim()) S.notes[k] = v.trim(); else delete S.notes[k];
   save();
+  if (window.Cloud && Cloud.ready()) { const [mid, li] = k.split(":"); Cloud.pushNote(mid, Number(li), v.trim()); }
   $("#nsaved").textContent = v.trim() ? "saved" : "not saved";
   toast(v.trim() ? "Note saved" : "Note removed");
 }
@@ -558,6 +594,7 @@ function grade() {
   const first = S.tests[m.id] == null;
   S.tests[m.id] = Math.max(S.tests[m.id] || 0, pct);
   save();
+  if (window.Cloud && Cloud.ready()) { Cloud.pushTest(m.id, pct, pass); Cloud.pushProfile(S); }
   if (pass && first) award(XP.test, "test passed");
   T.result = { right, pct, pass };
 }
@@ -668,9 +705,10 @@ function submitPractical(slug) {
   const first = !S.practicals[slug];
   S.practicals[slug] = { answer, at: Date.now() };
   save();
+  if (window.Cloud && Cloud.ready()) { Cloud.pushPractical(slug, answer); Cloud.pushProfile(S); }
   if (first) award(m.practical.xp, "practical done");
   else toast("Submission updated");
-  setTimeout(() => location.reload(), 600);
+  setTimeout(() => App.rerender(), 600);
 }
 
 function showHint(h) { toast(h || "Read the step list again, slowly."); }
@@ -830,11 +868,161 @@ function pathPage() {
     <div style="margin-top:18px;font-size:14px;color:var(--ash)">Everything in one document: <a href="syllabus.pdf" target="_blank" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">the full syllabus (PDF)</a>.</div>`;
 }
 
+/* ---------------- auth ---------------- */
+function authPage() {
+  mount("learn");
+  const page = $("#page");
+  const on = window.Cloud && Cloud.ready();
+
+  const shell = (inner) => `<div style="max-width:460px;margin:40px auto 0">
+    <div class="card" style="padding:34px">
+      <img src="soccer-face.png" alt="" style="width:52px;height:52px;border-radius:50%;margin-bottom:16px">
+      ${inner}
+    </div>
+    <div style="text-align:center;font-size:13px;color:var(--ash);margin-top:16px">
+      Progress is tied to your account. Signed out, it stays in this browser only.
+    </div>
+  </div>`;
+
+  if (!on) {
+    page.innerHTML = shell(`<h2 style="margin-bottom:8px">Accounts aren't switched on yet</h2>
+      <p style="color:var(--graphite);margin:0 0 6px">The site runs on local storage until the Supabase project is connected. Everything still works, it just stays on this device.</p>`);
+    return;
+  }
+
+  const u = Cloud.user;
+  if (u) {
+    page.innerHTML = shell(`<h2 style="margin-bottom:6px">You're signed in</h2>
+      <p style="color:var(--graphite);margin:0 0 20px">${esc(Cloud.email())}</p>
+      <button class="btn ghost block" onclick="App.signOut()">Sign out</button>`);
+    return;
+  }
+
+  page.innerHTML = shell(`<h2 style="margin-bottom:6px">Save your progress</h2>
+    <p style="color:var(--graphite);margin:0 0 20px">Sign in and your lessons, XP, notes and practicals follow you to any browser.</p>
+    <div class="btn-row" style="margin-bottom:18px">
+      <button class="btn ghost sm" id="tab-in" onclick="App.authTab('in')">Sign in</button>
+      <button class="btn quiet sm" id="tab-up" onclick="App.authTab('up')">Create account</button>
+    </div>
+    <label class="eyebrow" style="display:block;margin-bottom:6px">Email</label>
+    <input id="email" type="email" autocomplete="email" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-family:inherit;font-size:15px;margin-bottom:14px">
+    <label class="eyebrow" style="display:block;margin-bottom:6px">Password</label>
+    <input id="password" type="password" autocomplete="current-password" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-family:inherit;font-size:15px;margin-bottom:18px">
+    <button class="btn block" id="go" onclick="App.authGo()">Sign in</button>
+    <div id="auth-msg" style="font-size:13.5px;color:var(--ash);margin-top:12px;min-height:18px"></div>
+    <div style="border-top:1px solid var(--line);margin:18px 0;padding-top:16px">
+      <button class="btn quiet block" onclick="App.magic()">Email me a sign-in link instead</button>
+    </div>`);
+  window.__authMode = "in";
+}
+
+function authTab(mode) {
+  window.__authMode = mode;
+  const t = $("#tab-in"), u = $("#tab-up"), go = $("#go"), pw = $("#password");
+  if (!t) return;
+  const on = mode === "in";
+  t.className = "btn " + (on ? "ghost" : "quiet") + " sm";
+  u.className = "btn " + (on ? "quiet" : "ghost") + " sm";
+  go.textContent = on ? "Sign in" : "Create account";
+  pw.setAttribute("autocomplete", on ? "current-password" : "new-password");
+  $("#auth-msg").textContent = "";
+}
+
+async function authGo() {
+  const email = ($("#email").value || "").trim();
+  const password = $("#password").value || "";
+  const msg = $("#auth-msg");
+  if (!email || !password) { msg.textContent = "Email and password, both."; return; }
+  if (password.length < 6) { msg.textContent = "Six characters or more."; return; }
+  msg.textContent = "Working…";
+  try {
+    if (window.__authMode === "up") {
+      const res = await Cloud.signUp(email, password);
+      if (res && res.session) { Cloud.pushAll(S); location.href = "index.html"; }
+      else msg.textContent = "Check your email to confirm the account, then sign in.";
+    } else {
+      await Cloud.signIn(email, password);
+      const remote = await Cloud.pull();
+      Cloud.merge(S, remote); save();
+      Cloud.pushAll(S);
+      location.href = "index.html";
+    }
+  } catch (e) {
+    msg.textContent = (e && e.message) ? e.message : "That did not work. Try again.";
+  }
+}
+
+async function magic() {
+  const email = ($("#email").value || "").trim();
+  const msg = $("#auth-msg");
+  if (!email) { msg.textContent = "Type your email first."; return; }
+  try { await Cloud.magicLink(email); msg.textContent = "Link sent. Check your inbox."; }
+  catch (e) { msg.textContent = (e && e.message) || "Could not send the link."; }
+}
+
+async function signOut() {
+  await Cloud.signOut();
+  location.href = "index.html";
+}
+
 /* ---------------- boot ---------------- */
-window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), saveNote, pick, next, retake, submitPractical, showHint };
+window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), saveNote, pick, next, retake, submitPractical, showHint, authTab, authGo, magic, signOut, navigate, rerender: () => renderRoute() };
+
+const MAP = { home, module: modulePage, lesson: lessonPage, video: videoPage, test: testPage, practical: practicalPage, practice: practicePage, progress: progressPage, notes: notesPage, path: pathPage, auth: authPage };
+const ROUTES = {
+  "": "home", "index.html": "home", "module.html": "module", "lesson.html": "lesson",
+  "video.html": "video", "test.html": "test", "practical.html": "practical",
+  "practice.html": "practice", "progress.html": "progress", "notes.html": "notes",
+  "path.html": "path", "auth.html": "auth"
+};
+const TITLES = {
+  home: "Learn", module: "Module", lesson: "Lesson", video: "Video", test: "Test",
+  practical: "Practical", practice: "Practice", progress: "How you're doing",
+  notes: "Your notes", path: "Your path", auth: "Sign in"
+};
+
+function routeName() {
+  const file = location.pathname.split("/").pop() || "";
+  return ROUTES[file] || "home";
+}
+
+function renderRoute() {
+  params = new URLSearchParams(location.search);
+  const name = routeName();
+  (MAP[name] || home)();
+  document.title = (TITLES[name] || "Learn") + " — SOC Arena";
+  const page = $("#page");
+  if (page) { page.classList.remove("in"); void page.offsetWidth; page.classList.add("in"); }
+  if (location.hash) {
+    const el = document.getElementById(location.hash.slice(1));
+    if (el) el.scrollIntoView({ block: "start" });
+  } else {
+    window.scrollTo(0, 0);
+  }
+}
+
+function navigate(href) {
+  const url = new URL(href, location.href);
+  if (url.href === location.href) { renderRoute(); return; }
+  history.pushState({}, "", url);
+  renderRoute();
+}
+
+document.addEventListener("click", (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest && e.target.closest("a");
+  if (!a) return;
+  const href = a.getAttribute("href");
+  if (!href || a.target === "_blank" || a.hasAttribute("download")) return;
+  if (/^(https?:|mailto:|tel:|#)/.test(href)) return;
+  e.preventDefault();
+  navigate(href);
+});
+
+window.addEventListener("popstate", renderRoute);
 
 document.addEventListener("DOMContentLoaded", () => {
-  const page = document.body.dataset.page;
-  const map = { home, module: modulePage, lesson: lessonPage, video: videoPage, test: testPage, practical: practicalPage, practice: practicePage, progress: progressPage, notes: notesPage, path: pathPage };
-  (map[page] || home)();
+  App.rerender = renderRoute;
+  renderRoute();
+  syncOnBoot(renderRoute);
 });
