@@ -541,8 +541,7 @@ function videoPage() {
       </div>
     </div>
 
-    <div class="split">
-      <div>
+    <div style="max-width:980px">
         <div class="video-shell">
           <div class="video-frame">
             ${v.file
@@ -567,22 +566,6 @@ function videoPage() {
           </div>
         </div>
 
-        <div class="transcript">
-          <div class="transcript-head"><span class="l">His words, as text</span><span class="r">${v.script ? v.script.length + " lines" : "Lands with the video"}</span></div>
-          ${v.script
-            ? v.script.map(([t, line]) => `<div class="tline"><span class="tt">${esc(t)}</span><p>${esc(line)}</p></div>`).join("")
-            : `<p>The transcript appears here, one block per chapter, so you can read the explanation instead of scrubbing back.</p>`}
-        </div>
-      </div>
-
-      <aside class="rail">
-        <div class="card tight">
-          <div class="rail-title">What he covers</div>
-          <ul class="chapters">
-            ${v.chapters.map(([t, name]) => `<li><span class="t">${t}</span><span>${esc(name)}</span></li>`).join("")}
-          </ul>
-        </div>
-      </aside>
     </div>`;
 }
 
