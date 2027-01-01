@@ -700,19 +700,65 @@ window.COURSE = {
       title: "Phishing analysis",
       blurb: "Headers, SPF, DKIM, DMARC alignment, redirect chains, and the two tickets you write at the end.",
       soccer: "The most common alert in every SOC. Get this one fast and you will look competent in week one.",
-      draft: true,
       lessons: [
-        L("Email flow and the Received chain", "Reading", 12, null),
-        L("Return-Path, Message-ID, Reply-To", "Reading", 10, null),
-        L("SPF, DKIM and DMARC alignment", "Reading", 13, null),
-        L("URL redirect chains", "Reading", 10, null),
-        L("Attachment types and what they carry", "Reading", 10, null),
-        L("Credential harvest pages", "Reading", 10, null),
-        L("The user-reported phish workflow", "Reading", 9, null),
-        L("Analyse five emails", "Practice", 25, null)
+        L("Email flow and the Received chain", "Reading", 12, [
+          { p: "An email is a sequence of handoffs, and every server that touches it adds a Received header at the top. Read them bottom-up: the bottom entry is the first server, the top is the one that delivered it to you." },
+          { code: "Received: from mx1.victim.com (mx1.victim.com [203.0.113.10])\n  by inbox.victim.com with ESMTPS id x9f2\n  for <analyst@victim.com>; Thu, 1 Jan 2027 09:14:02 +0000\nReceived: from mail.attacker.example (unknown [45.9.148.3])\n  by mx1.victim.com with ESMTP id a71c\n  for <analyst@victim.com>; Thu, 1 Jan 2027 09:13:58 +0000" },
+          { p: "The bottom line is the claim: a host calling itself mail.attacker.example at 45.9.148.3 handed this to your mail server. Everything above it is your own infrastructure being honest. If the bottom hop's IP does not match the domain's real sending infrastructure, you have your finding." },
+          { callout: { eyebrow: "The one thing to remember", p: "Read Received bottom-up, and trust the entries your own servers wrote. The top entry is often the only one that has not been forged." } }
+        ]),
+        L("Return-Path, Message-ID, Reply-To", "Reading", 10, [
+          { p: "Three headers that disagree with each other in almost every phish. The <strong>From</strong> is what the user sees. The <strong>Return-Path</strong> is where bounces go. The <strong>Reply-To</strong> is where a reply actually goes. The <strong>Message-ID</strong> should match the domain that sent it." },
+          { p: "The classic pattern: From is your bank, Return-Path is a compromised marketing domain, Reply-To is a free webmail address. The user sees the bank; the reply goes to the attacker." },
+          { p: "Check the Message-ID's domain against the From domain. A mismatch is not proof on its own, but combined with a failed alignment it is enough for a verdict." }
+        ]),
+        L("SPF, DKIM and DMARC alignment", "Reading", 13, [
+          { p: "Three controls, and the one that matters is alignment, not the pass. <strong>SPF</strong> says which IPs may send for a domain. <strong>DKIM</strong> signs the message so it cannot be altered. <strong>DMARC</strong> asks for both to be <em>aligned</em> with the From domain, and tells receivers what to do when they are not." },
+          { p: "The confusing part, and the interview question: SPF can pass while the message is still a phish, because SPF checks the envelope sender, not the From header. If the attacker sends from their own domain with a valid SPF record but puts your bank in the From, SPF passes and DMARC alignment fails." },
+          { code: "Authentication-Results: mx1.victim.com;\n  spf=pass smtp.mailfrom=mailer.attacker.example;\n  dkim=pass header.d=attacker.example;\n  dmarc=fail header.from=yourbank.example\n# both pass, and the mail is still a phish: the domains do not align" },
+          { callout: { eyebrow: "Verdict language", p: "Say 'DMARC failed on alignment' rather than 'SPF failed'. It is accurate and it shows you know which control actually did the work." } }
+        ]),
+        L("URL redirect chains", "Reading", 10, [
+          { p: "Phishing URLs rarely point at the payload directly. They bounce: a shortener, then a tracking domain, then a legitimate service abused as a redirector, then the harvest page. Each hop exists to defeat blocklists and to make the URL look harmless." },
+          { p: "Submit the URL to urlscan.io and follow the chain rather than opening it. The final landing page, the IP it sits on, and the certificate are what you report." },
+          { p: "The other trick is a link whose text and href differ. Check the href, not the text, and in a ticket quote both if they differ." }
+        ]),
+        L("Attachment types and what they carry", "Reading", 10, [
+          { p: "The extension tells you less than the file's real type. A .docm carries macros, a .html attachment is a local credential page, an .iso or .img bypasses mark-of-the-web, and a .lnk runs a command when double-clicked." },
+          { ul: ["<strong>Office with macros</strong>: enables content, runs the payload.", "<strong>Archives</strong>: hide the real extension, and often carry the password in the body.", "<strong>HTML attachments</strong>: a credential page that never needs a URL.", "<strong>ISO/IMG</strong>: a container Windows will mount, which sidesteps download warnings.", "<strong>PDF</strong>: usually a link, sometimes a script action."] },
+          { p: "Hash the attachment and check it before you open anything. In this course you never open a live attachment outside the lab." }
+        ]),
+        L("Credential harvest pages", "Reading", 10, [
+          { p: "The page that collects the password is the point of the campaign. It is usually a cloned login page on a domain that looks close to the real one: a hyphen, a different TLD, a homoglyph." },
+          { p: "What to capture for the ticket: the final URL, the domain's registration age, the certificate issuer, and whether the page posts credentials anywhere (a form action to a different host is the giveaway)." },
+          { p: "If the user already typed their password, the containment is a password reset plus a session revocation, not just a block. Say that in the ticket; it is the part people forget." }
+        ]),
+        L("The user-reported phish workflow", "Reading", 9, [
+          { p: "Most real phish arrive through the report button, not a detection. The workflow is: take the report, analyse the headers and URL, classify, then respond across the whole estate, because whoever reported it is rarely the only recipient." },
+          { code: "# the search that finds every other recipient\nindex=mail subject=\"<exact subject>\"\n| stats count by recipient, action\n| sort -count" },
+          { p: "Then the response: purge from mailboxes, block the domain or URL, and tell the users what to do if they clicked. A single-user fix for a campaign is a missed scope." }
+        ]),
+        L("Analyse five emails", "Practice", 25, [
+          { p: "Five emails: two of your own, three samples. For each one, pull the headers, check the Received chain, check alignment, follow the URLs, hash the attachments, and classify it." },
+          { p: "Write two triage tickets in the format from M1: what triggered it, what the evidence says, what you checked, what you could not check, and the verdict. Those two tickets are portfolio artefacts." }
+        ])
       ],
       practical: { slug: "phish-triage", title: "Five emails, two tickets", min: 80, xp: 200, brief: "Analyse five emails, pull indicators with a header analyser, run the URLs through urlscan and VirusTotal, classify each one, and write two triage tickets.", steps: [{ t: "Read the headers", s: "Sender, SPF, reply-to" }, { t: "Search the mail index", s: "Find every recipient" }, { t: "Write your verdict", s: "Malicious or benign" }, { t: "Submit", s: "Graded in a minute" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Headers", q: "In what order do you read the Received chain?", opts: ["Top to bottom", "Bottom to top, because the bottom is the first hop", "Alphabetically", "Only the top entry matters"], a: 1, why: "Each server prepends, so the bottom entry is the original sender and the top is your own delivery." },
+          { cat: "Headers", q: "The From says yourbank.example and the Reply-To is a free webmail address. What does that suggest?", opts: ["Nothing unusual", "Replies are designed to go to the attacker", "The bank uses webmail", "A misconfigured mail server"], a: 1, why: "A Reply-To that leaves the From domain is a standard phish pattern." },
+          { cat: "Authentication", q: "SPF passes and DMARC fails. How is that possible?", opts: ["It is not", "SPF checks the envelope sender, DMARC requires alignment with the From domain", "SPF is broken", "DKIM overrides SPF"], a: 1, why: "SPF can pass for the attacker's own domain while the From header claims a different one, so alignment fails." },
+          { cat: "Authentication", q: "What does DKIM prove?", opts: ["The sender is trustworthy", "The message was signed by a domain and has not been altered in transit", "The IP is allowed to send", "The user opened it"], a: 1, why: "DKIM is integrity plus domain signing. Trust is a separate judgement." },
+          { cat: "Authentication", q: "Which is the accurate verdict sentence?", opts: ["SPF failed so it is a phish", "DMARC failed on alignment, so the From domain did not authorise this message", "The email looks fake", "It came from a bad IP"], a: 1, why: "Naming alignment shows you know which control did the work." },
+          { cat: "URLs", q: "Why follow a URL in urlscan rather than opening it?", opts: ["It is faster", "It reveals the redirect chain and landing page without exposing your machine", "It blocks the site", "It shows the email body"], a: 1, why: "You get the chain, the landing host and the certificate without touching the payload." },
+          { cat: "Attachments", q: "Which attachment type bypasses mark-of-the-web by mounting a container?", opts: [".docx", ".pdf", ".iso or .img", ".txt"], a: 2, why: "ISO and IMG mount as drives in Windows, sidestepping the download warning on the contents." },
+          { cat: "Attachments", q: "An .html attachment in a phish is usually what?", opts: ["A newsletter", "A local credential harvest page that needs no URL", "A signature file", "An error"], a: 1, why: "The attachment is the phishing page itself, rendered from disk." },
+          { cat: "Response", q: "A user reports a phish and says they typed their password. What does containment include?", opts: ["Delete the email only", "Password reset and session revocation, plus purge and block", "Block the sender only", "Nothing more"], a: 1, why: "The credential is already exposed. Reset and revoke sessions, then handle the rest of the campaign." },
+          { cat: "Response", q: "Why search the mail index by subject after one report?", opts: ["To find the sender", "Because the campaign went to more people than the reporter", "To check the headers", "To count the attachments"], a: 1, why: "A single-user fix leaves the rest of the recipients exposed. Scope it estate-wide." }
+        ]
+      }
     },
 
     {
@@ -720,19 +766,68 @@ window.COURSE = {
       title: "Network traffic and IDS analysis",
       blurb: "Four PCAPs from real malware traffic, one C2 channel to find, one Snort rule to write.",
       soccer: "Beacon maths is the part everyone gets wrong the first time. Interval, jitter, size.",
-      draft: true,
       lessons: [
-        L("The PCAP triage workflow", "Reading", 12, null),
-        L("Wireshark filters that do the work", "Reading", 11, null),
-        L("Protocol hierarchy and expert info", "Reading", 10, null),
-        L("C2 beacon patterns", "Reading", 13, null),
-        L("DNS tunnelling", "Reading", 10, null),
-        L("What exfiltration looks like", "Reading", 10, null),
-        L("Snort and Suricata rule anatomy", "Reading", 12, null),
-        L("Four PCAPs", "Practice", 30, null)
+        L("The PCAP triage workflow", "Reading", 12, [
+          { p: "A PCAP is thousands of packets and one story. The workflow is always the same: start with the summary, narrow to a host, narrow to a session, then read the content only of the session that matters." },
+          { ul: ["<strong>1. Protocol hierarchy</strong>: what kind of traffic is in here, and what is unusual for this network.", "<strong>2. Conversations</strong>: who talked to whom, how much, for how long.", "<strong>3. Endpoints</strong>: which hosts are loud, which are quiet.", "<strong>4. Isolate</strong>: one host, one session, by 5-tuple.", "<strong>5. Read</strong>: follow the stream, export the object."] },
+          { code: "$ tshark -r case.pcapng -q -z io,phs | head -30\n$ tshark -r case.pcapng -q -z conv,tcp | sort -k5 -nr | head\n# then, once you have a suspect host:\n$ tshark -r case.pcapng -Y \"ip.addr==10.1.4.19\" -T fields -e ip.dst -e tcp.dstport | sort | uniq -c | sort -rn" },
+          { callout: { eyebrow: "The one thing to remember", p: "Never scroll a PCAP. Every step narrows the question until one session is left, and only then do you look at bytes." } }
+        ]),
+        L("Wireshark filters that do the work", "Reading", 11, [
+          { p: "Ten filters cover almost every triage. Learn these and you can ignore the rest until you need them." },
+          { code: "ip.addr == 10.1.4.19                     # any traffic to or from a host\nip.src == 10.1.4.19 && tcp.flags.syn == 1 # who it tried to reach\ndns                                        # all DNS queries\nhttp.request.method == \"POST\"              # uploads and logins\ntls.handshake.extensions_server_name       # the SNI hostnames\nhttp.response.code >= 400                  # failures worth reading\ntcp.analysis.retransmission                # a flaky link, or evasion\nframe contains \"cmd.exe\"                   # a string anywhere in the packet\nftp-data or smtp-data                      # cleartext payloads" },
+          { p: "Filters are cheap and display filters are not the same as capture filters: a capture filter decides what is recorded, a display filter decides what you see. If the packet is not in the file, no display filter will find it." }
+        ]),
+        L("Protocol hierarchy and expert information", "Reading", 10, [
+          { p: "Two built-in summaries that answer the first question in about ten seconds. The <strong>protocol hierarchy</strong> shows the mix: mostly TLS with a slice of SMB is a normal workstation; 80% SMB on a workstation is not." },
+          { p: "The <strong>expert information</strong> panel lists what Wireshark thinks is wrong: retransmissions, zero-window, malformed packets, resets. Not all of it is malicious, but a sudden run of resets or malformed packets in one conversation is worth a look." },
+          { p: "Neither tells you what happened. They tell you where to look next, which is exactly what you need at the start." }
+        ]),
+        L("C2 beacon patterns", "Reading", 13, [
+          { p: "Malware that calls home usually calls home on a schedule. The schedule is the detection: interval, jitter and size. A browser refresh is irregular and large; a beacon is regular, small, and repeats." },
+          { code: "# the shape of a beacon, from flow data\n10.1.4.19 -> 45.9.148.3:443   412 bytes   09:00:03\n10.1.4.19 -> 45.9.148.3:443   418 bytes   09:01:04\n10.1.4.19 -> 45.9.148.3:443   409 bytes   09:02:02\n10.1.4.19 -> 45.9.148.3:443   415 bytes   09:03:05\n# interval ~61s, jitter a few seconds, size constant, direction one-way" },
+          { p: "Jitter exists to defeat simple interval detection, so look at the distribution rather than a single gap: if the mean is 60 seconds and the spread is two seconds, that is machine timing, not a human." },
+          { callout: { eyebrow: "The maths", p: "Interval regularity plus small consistent size plus one direction is the whole case. Volume alone proves nothing; a backup is large and legitimate." } }
+        ]),
+        L("DNS tunnelling", "Reading", 10, [
+          { p: "DNS is the most reliable way out of a network, because almost every network allows it. Tunnelling encodes data into the query: a long random label, a subdomain per chunk, answers that carry data back." },
+          { ul: ["Long labels, high entropy: base32 or base64 in the subdomain.", "Many queries to one domain, all TXT or all A.", "Consistent query size, because the encoder pads to a fixed chunk.", "One client, one domain, no other traffic to it."] },
+          { code: "# what it looks like\nq: 8f3a9c2b1d.exfil.example.com   TXT\nq: 7c1e4d9a2f.exfil.example.com   TXT\n# hundreds of these, one host, a few minutes" },
+          { p: "The response side matters too: an unusually large TXT answer is how commands come back in. If you only log queries, you see half the conversation." }
+        ]),
+        L("What exfiltration looks like", "Reading", 10, [
+          { p: "Data leaving looks like data arriving, only the direction is wrong for that host. The signals are volume, timing and destination." },
+          { ul: ["<strong>Volume</strong>: outbound far exceeds the host's baseline.", "<strong>Timing</strong>: starts suddenly, often outside business hours, and runs steadily.", "<strong>Destination</strong>: first-seen, or a hosting provider rather than a service the business uses.", "<strong>Shape</strong>: many small uploads (chunking) or one large POST."] },
+          { p: "In a flow record you can state the volume and the destination. You cannot state what the data was. Say what the evidence supports." }
+        ]),
+        L("Snort and Suricata rule anatomy", "Reading", 12, [
+          { p: "An IDS rule is a header and options: action, protocol, addresses, ports, direction, then the detection content and metadata." },
+          { code: "alert tcp $HOME_NET any -> $EXTERNAL_NET 443 (\n  msg:\"SOC Arena - beacon to known C2\";\n  flow:established,to_server;\n  content:\"|00 00 00 00|\"; depth:4;\n  dsize:400<>420;\n  threshold: type limit, track by_src, count 1, seconds 60;\n  classtype:trojan-activity;\n  sid:1000010; rev:1;\n)" },
+          { p: "Three parts decide whether it is useful: the <em>flow</em> (direction and state), the <em>content</em> (what makes it specific), and the <em>threshold</em> (how often it may fire). A rule without a threshold on a chatty protocol is an alert generator." },
+          { callout: { eyebrow: "The honest limit", p: "A signature only catches what you already described. That is why M18 pairs this with hunting." } }
+        ]),
+        L("Four PCAPs", "Practice", 30, [
+          { p: "Four captures from malware-traffic-analysis.net. For each one: identify the infected host, the C2 channel, and what was taken." },
+          { p: "Then write one Snort rule for the pattern you found in the first capture, and prove it would have fired by testing it against the same PCAP." },
+          { p: "Keep the artefact: a one-page write-up per PCAP, with the 5-tuple, the beacon interval, and the evidence. That is the shape of a real network triage ticket." }
+        ])
       ],
       practical: { slug: "pcap-hunt", title: "Find the infected host", min: 90, xp: 220, brief: "Four PCAPs from malware-traffic-analysis.net. Identify the infected host, the C2 channel and the data taken, then write a Snort rule for the pattern you found.", steps: [{ t: "Start with the protocol hierarchy", s: "What is unusual" }, { t: "Isolate the host", s: "By 5-tuple" }, { t: "Find the beacon", s: "Interval and jitter" }, { t: "Write the Snort rule", s: "Match what you found" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Workflow", q: "What is the first thing to look at in an unfamiliar PCAP?", opts: ["The first packet", "Protocol hierarchy and conversations", "The largest packet", "The HTTP payloads"], a: 1, why: "Summary first, then narrow. Scrolling packets is how hours disappear." },
+          { cat: "Filters", q: "What is the difference between a capture filter and a display filter?", opts: ["Nothing", "Capture decides what is recorded, display decides what you see", "Capture is faster", "Display filters change the file"], a: 1, why: "If a packet was not captured, no display filter can find it." },
+          { cat: "Filters", q: "Which filter shows every SYN from one host?", opts: ["ip.addr == 10.1.4.19", "ip.src == 10.1.4.19 && tcp.flags.syn == 1", "dns", "http.request"], a: 1, why: "Source plus the SYN flag isolates connection attempts from that host." },
+          { cat: "Beacons", q: "Which combination is the strongest beacon signal?", opts: ["Large irregular transfers", "Regular interval, small consistent size, one direction", "Random timing, large size", "Bursts at 9am"], a: 1, why: "Machine timing plus fixed payload size is what a check-in looks like." },
+          { cat: "Beacons", q: "Why does malware add jitter to a beacon?", opts: ["To send more data", "To defeat simple interval detection", "To avoid DNS", "To use less bandwidth"], a: 1, why: "Jitter randomises the gap, so you have to look at the distribution, not a single interval." },
+          { cat: "DNS", q: "Which pattern suggests DNS tunnelling?", opts: ["Short queries to many domains", "Long high-entropy labels under one domain, repeated", "NXDOMAIN spikes alone", "Large A records"], a: 1, why: "Encoded data in the label, many queries, one domain, consistent size." },
+          { cat: "DNS", q: "Why does DNS make a good exfiltration channel?", opts: ["It is fast", "Almost every network allows it outbound", "It is encrypted", "It needs no server"], a: 1, why: "Availability, not speed. Blocking DNS breaks the network, so it is rarely blocked." },
+          { cat: "Exfil", q: "What can you defensibly claim from a flow record alone?", opts: ["The file was customer data", "Volume, endpoints and timing", "The attacker's identity", "The malware family"], a: 1, why: "Flows carry metadata. Content claims need a higher level of evidence." },
+          { cat: "IDS", q: "Which option makes a Snort rule fire only on established client-to-server traffic?", opts: ["flow:established,to_server", "content:\"x\"", "dsize:1", "sid:1"], a: 0, why: "The flow option constrains direction and state, which is what stops a rule firing on the response." },
+          { cat: "IDS", q: "Why does a rule need a threshold?", opts: ["To compile", "Otherwise a chatty protocol turns one behaviour into thousands of alerts", "To match content", "To set the action"], a: 1, why: "Thresholds are what separate a detection from an alert generator." }
+        ]
+      }
     },
 
     {
