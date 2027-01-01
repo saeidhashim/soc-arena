@@ -278,14 +278,14 @@ function rail() {
       <div class="level-foot"><span>${totalDone()} of ${totalLessons()} lessons</span><span>${testsPassed} tests passed</span></div>
     </div>
 
-    <div class="card tight test-card">
+    ${nm.test.questions.length ? `<div class="card tight test-card">
       <span class="mini-icon">◎</span>
       <h3>Ready to prove it?</h3>
-      <p>Module ${nm.num} · ${nm.test.count ? nm.test.count + " questions" : "test in the workshop"}${nm.test.count ? " · " + nm.test.pass + "% to pass" : ""}</p>
-      ${testOpen(nm) && nm.test.questions.length
+      <p>Module ${nm.num} · ${nm.test.count} questions · ${nm.test.pass}% to pass</p>
+      ${testOpen(nm)
         ? `<a class="btn ghost block" href="test.html?m=${nm.slug}">Take the test</a>`
-        : `<button class="btn quiet block" disabled>${testOpen(nm) ? "Test in the workshop" : "Unlocks after lesson " + nm.lessons.length}</button>`}
-    </div>
+        : `<button class="btn quiet block" disabled>Unlocks after lesson ${nm.lessons.length}</button>`}
+    </div>` : ""}
 
     <div class="card tight test-card">
       <span class="mini-icon">✎</span>
@@ -424,9 +424,11 @@ function modulePage() {
             <h3>Test</h3>
             <p>${m.test.count ? m.test.count + " questions · " + m.test.pass + "% to pass" : "No test. The practical is the assessment"}</p>
           </div>
-          ${testReady && m.test.questions.length
-            ? `<a class="btn" href="test.html?m=${m.slug}">${testPassed(m) ? "Retake" : "Take the test"}</a>`
-            : `<button class="btn quiet" disabled>${testReady ? "Test in the workshop" : "Locked"}</button>`}
+          ${!m.test.questions.length
+            ? ""
+            : testReady
+              ? `<a class="btn" href="test.html?m=${m.slug}">${testPassed(m) ? "Retake" : "Take the test"}</a>`
+              : `<button class="btn quiet" disabled>Locked</button>`}
         </div>
       </div>
 
