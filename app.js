@@ -824,7 +824,11 @@ function progressPage() {
   mount("progress");
   const page = $("#page");
   const passed = coreMods().filter(testPassed).length;
-  const hoursDone = coreMods().reduce((a, m) => a + (modMins(m) * modPct(m) / 100 / 60), 0);
+  // hours counted only for work actually done: each finished lesson at its measured time,
+  // plus a practical's minutes only once that practical is submitted
+  const hoursDone = coreMods().reduce((a, m) =>
+    a + (m.lessons.reduce((s, l, i) => s + (isDone(m, i) ? lmin(l) : 0), 0)
+       + (m.practical && practicalDone(m.practical) ? m.practical.min : 0)) / 60, 0);
   page.innerHTML = `
     ${backHome}
     <div class="page-head"><div style="flex:1">
