@@ -2,7 +2,7 @@
 
 A beginner-to-L1 SOC analyst course, built as a static site for GitHub Pages.
 
-22 modules across 5 phases, 22 practicals, two capstones, and a robot named Soccer who
+22 modules across 5 phases, 22 practicals and two capstones, written for people starting in security operations.
 guides the learner and teaches the videos. PC-first, black and white with a single yellow
 accent, no build step: plain HTML, CSS and JS.
 

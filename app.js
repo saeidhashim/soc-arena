@@ -148,7 +148,7 @@ function topbar(active) {
     ["notes", "Your notes", "notes.html"]
   ];
   return `<header class="topbar"><div class="topbar-inner">
-    <a class="brand" href="index.html"><img src="soccer-face.png" alt="">${SITE}</a>
+    <a class="brand" href="index.html">${SITE}</a>
     <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" data-k="${k}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
     <div class="bar-right">
       <span class="chip">${S.streak.n || 0}-day streak</span>
@@ -192,7 +192,7 @@ function rail() {
     <div class="card tight">
       <div class="card-head"><span class="eyebrow">Keep showing up</span><span class="note">${S.streak.n || 0} ${S.streak.n === 1 ? "day" : "days"}</span></div>
       <div class="streak-days">${days.map(d => `<i class="${d ? "" : "off"}"></i>`).join("")}</div>
-      <div class="guide small"><img src="soccer-face.png" alt=""><div><div class="say">${S.streak.n > 1 ? `${S.streak.n} days. Don't break it today.` : "Day one. Come back tomorrow and it counts."}</div></div></div>
+      <div class="guide small"><div><div class="say">${S.streak.n > 1 ? `${S.streak.n} days. Don't break it today.` : "Day one. Come back tomorrow and it counts."}</div></div></div>
     </div>
 
     <div class="card tight test-card">
@@ -245,10 +245,10 @@ function home() {
     <div class="split">
       <div class="stack">
         <div class="card continue">
-          <img class="art" src="soccer-hero.png" alt="">
+          
           <div class="inner">
-            <div class="guide"><img src="soccer-face.png" alt="">
-              <div><div class="who">Soccer · your guide</div><div class="say">${esc(m.soccer)}</div></div>
+            <div class="guide">
+              <div><div class="who">What to expect</div><div class="say">${esc(m.guide)}</div></div>
             </div>
             <h2>${esc(l.t)}</h2>
             <div class="meta">Module ${m.num} · ${esc(m.title)}</div>
@@ -349,7 +349,7 @@ function modulePage() {
 
       <aside class="rail">
         <div class="card tight">
-          <div class="guide"><img src="soccer-face.png" alt=""><div><div class="who">Soccer</div><div class="say">${esc(m.soccer)}</div></div></div>
+          <div class="guide"><div><div class="say">${esc(m.guide)}</div></div></div>
           <div class="rail-title" style="margin-top:18px">By the end you can</div>
           <ul style="margin:0;padding-left:18px;font-size:14px;color:var(--graphite);line-height:1.7">
             ${m.lessons.slice(0, 3).map(l => `<li>${esc(l.t)}</li>`).join("")}
@@ -420,14 +420,14 @@ function lessonPage() {
         <p class="sub" style="margin-bottom:28px">${l.min} min ${l.kind.toLowerCase()} · +${XP.lesson} XP${done ? " · done" : ""}</p>
 
         <div class="prose">
-          ${l.body ? renderBlocks(l.body) : `<div class="draft-note">Soccer is still writing this one. The lesson outline is below, and the full text lands here as the course fills in.</div>
+          ${l.body ? renderBlocks(l.body) : `<div class="draft-note">This lesson is still being written. The outline is below, and the full text lands here as the course fills in.</div>
             <p><strong>What this lesson covers:</strong> ${esc(l.t)}.</p>`}
         </div>
 
         <div class="checkpoint">
-          <img src="soccer-face.png" alt="" style="width:38px;height:38px;border-radius:50%">
+          
           <div class="txt">
-            <h3>${done ? "Done. Nice." : "Soccer checks this off"}</h3>
+            <h3>${done ? "Done. Nice." : "Ticks off when you finish"}</h3>
             <p>${done ? "This one is in the bank. Keep going." : "Mark it done once you could explain it to someone else."}</p>
           </div>
           ${done
@@ -496,7 +496,7 @@ function videoPage() {
     <div class="page-head" style="margin-bottom:20px">
       <div style="flex:1">
         <h1 class="sm">${esc(v.title)}</h1>
-        <p class="sub">Video · ${v.min} min · taught by Soccer · +${XP.lesson} XP</p>
+        <p class="sub">Video · ${v.min} min · voiced narration · +${XP.lesson} XP</p>
       </div>
       <div class="btn-row"><button class="btn ghost sm">Transcript</button><button class="btn quiet sm">Notes</button></div>
     </div>
@@ -506,12 +506,12 @@ function videoPage() {
         <div class="video-shell">
           <div class="video-frame">
             ${v.file
-              ? `<video class="video-el" controls playsinline preload="metadata" poster="soccer-studio.png">
+              ? `<video class="video-el" controls playsinline preload="metadata">
                    <source src="${v.file}" type="video/mp4">
                  </video>`
-              : `<img src="soccer-studio.png" alt="Soccer at the desk">
-                 <div class="video-tag"><img src="soccer-face.png" alt="">Soccer · video ${v.n}</div>
-                 <div class="subtitle"><b>Soccer:</b> ${esc(v.note)}</div>
+              : `<div class="video-poster-fallback"></div>
+                 <div class="video-tag">Video ${v.n}</div>
+                 <div class="subtitle">${esc(v.note)}</div>
                  <div class="controls">
                    <button class="play" aria-label="Play">▶</button>
                    <div class="bar"><i style="width:0%"></i></div>
@@ -523,7 +523,7 @@ function videoPage() {
               ? `<a class="btn" href="lesson.html?m=${esc(m.slug)}&i=0">Open the lesson</a>`
               : `<button class="btn" disabled>Mark as complete</button>`}
             <a class="btn ghost" href="${modUrl(m)}">Back to the module</a>
-            <span class="note">${v.file ? v.min + " min · voiced by Soccer" : "Video not uploaded yet"}</span>
+            <span class="note">${v.file ? v.min + " min · narrated" : "Video not uploaded yet"}</span>
           </div>
         </div>
 
@@ -531,7 +531,7 @@ function videoPage() {
           <div class="transcript-head"><span class="l">His words, as text</span><span class="r">${v.script ? v.script.length + " lines" : "Lands with the video"}</span></div>
           ${v.script
             ? v.script.map(([t, line]) => `<div class="tline"><span class="tt">${esc(t)}</span><p>${esc(line)}</p></div>`).join("")
-            : `<p>Soccer's transcript appears here, one block per chapter, so you can read the explanation instead of scrubbing back.</p>`}
+            : `<p>The transcript appears here, one block per chapter, so you can read the explanation instead of scrubbing back.</p>`}
         </div>
       </div>
 
@@ -543,7 +543,7 @@ function videoPage() {
           </ul>
         </div>
         <div class="card tight">
-          <div class="guide"><img src="soccer-face.png" alt=""><div><div class="who">Soccer teaches this one</div><div class="say">${esc(v.note)}</div></div></div>
+          <div class="guide"><div><div class="who">What this one covers</div><div class="say">${esc(v.note)}</div></div></div>
         </div>
       </aside>
     </div>`;
@@ -560,7 +560,7 @@ function testPage() {
   if (!m.test.questions.length) {
     page.innerHTML = `<div class="crumb"><a href="${modUrl(m)}">Module ${m.num}</a> / Test</div>
       <div class="test-wrap"><div class="card" style="text-align:center;padding:48px">
-        <img src="soccer-face.png" alt="" style="width:64px;height:64px;border-radius:50%;margin:0 auto 16px">
+        
         <h2>This module is graded on the practical</h2>
         <p style="color:var(--graphite);max-width:420px;margin:8px auto 22px">This module has no test. Its practical is the assessment, and the lessons are open in the meantime.</p>
         <a class="btn" href="${modUrl(m)}">Back to the module</a>
@@ -594,7 +594,7 @@ function drawTest() {
           <span class="k">${"ABCD"[n]}</span><span>${esc(o)}</span></button>`).join("")}
       </div>
       <div class="test-foot">
-        <div class="guide small"><img src="soccer-face.png" alt=""><div><div class="say">${i === 0 ? "No timer. Pick the one you'd defend." : "One at a time. You can go back."}</div></div></div>
+        <div class="guide small"><div><div class="say">${i === 0 ? "No timer. Pick the one you'd defend." : "One at a time. You can go back."}</div></div></div>
         <button class="btn" ${answered ? "" : "disabled"} onclick="App.next()">${i === m.test.questions.length - 1 ? "Finish" : "Next question"}</button>
       </div>
     </div>
@@ -626,7 +626,7 @@ function drawResult() {
   const { right, pct, pass } = T.result;
   $("#page").innerHTML = `<div class="test-wrap"><div class="card">
     <div class="result">
-      <img src="soccer-face.png" alt="" style="width:64px;height:64px;border-radius:50%;margin:0 auto 10px">
+      
       <div class="score">${pct}%</div>
       <div class="verdict">${pass ? "That's a pass." : "Not yet."}</div>
       <p>${right} of ${m.test.questions.length} correct. ${pass ? "Module " + (m.num + 1) + " is open." : "You need " + m.test.pass + "% to pass. Read the answers below, then take it again."}</p>
@@ -709,7 +709,7 @@ function practicalPage() {
           </ul>
         </div>
         <div class="card tight hint-card">
-          <div class="guide"><img src="soccer-face.png" alt=""><div><div class="who">Soccer's hint</div><div class="say">${esc(p.hint || "Stuck for 20 minutes? Open the troubleshooting appendix, then move on and come back with the question.")}</div></div></div>
+          <div class="guide"><div><div class="who">A hint</div><div class="say">${esc(p.hint || "Stuck for 20 minutes? Open the troubleshooting appendix, then move on and come back with the question.")}</div></div></div>
           <button class="btn quiet block" onclick="App.showHint('${esc(p.hint || "")}')">Show me the hint</button>
         </div>
       </aside>
@@ -826,7 +826,7 @@ function notesPage() {
         <div style="font-size:15px;color:var(--graphite);white-space:pre-wrap">${esc(S.notes[k])}</div>
         <div style="margin-top:12px"><a class="btn ghost sm" href="${lessonUrl(m, Number(li))}">Open the lesson</a></div>
       </div>`;
-    }).join("") : `<div class="card empty"><img src="soccer-face.png" alt=""><div>No notes yet. Open a lesson and write one line about what clicked.</div></div>`}`;
+    }).join("") : `<div class="card empty"><div>No notes yet. Open a lesson and write one line about what clicked.</div></div>`}`;
 }
 
 /* ---------------- path ---------------- */
@@ -853,7 +853,7 @@ function pathPage() {
             <div class="dot">${p.id}</div>
             <div class="nm">${esc(p.name)}</div>
             <div class="ms">${done} of ${list.length} modules</div>
-            ${p.id === cp.id ? `<div class="here"><img src="soccer-face.png" alt="">You are here</div>` : ""}
+            ${p.id === cp.id ? `<div class="here">You are here</div>` : ""}
           </div>`;
         }).join("")}
       </div>
@@ -898,7 +898,7 @@ function authPage() {
 
   const shell = (inner) => `<div style="max-width:460px;margin:40px auto 0">
     <div class="card" style="padding:34px">
-      <img src="soccer-face.png" alt="" style="width:52px;height:52px;border-radius:50%;margin-bottom:16px">
+      
       ${inner}
     </div>
     <div style="text-align:center;font-size:13px;color:var(--ash);margin-top:16px">
