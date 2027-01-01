@@ -446,7 +446,7 @@ window.COURSE = {
           { p: "`eval` creates or changes a field using an expression. It is how you compute something the log did not give you: a ratio, a bucket, a cleaned-up string, a risk score." },
           { code: "index=main sourcetype=linux:auth\n| eval hour=strftime(_time, \"%H\")\n| eval is_night=if(hour<6 OR hour>22, 1, 0)\n| stats count by user, is_night\n| eval risk=if(is_night=1 AND count>5, \"high\", \"normal\")" },
           { p: "`rex` pulls a value out of a raw string when no field extraction exists. Use it when you need one specific thing out of a message, and keep the regex as tight as you can." },
-          { code: "index=main sourcetype=linux:auth\n| rex field=_raw \"Failed password for (?<user>\\\\w+) from (?<src>\\\\d+\\\\.\\\\d+\\\\.\\\\d+\\\\.\\\\d+)\"\n| stats count by user, src" },
+          { code: "index=main sourcetype=linux:auth\n| rex field=_raw \"Failed password for (?<user>\\w+) from (?<src>\\d+\\.\\d+\\.\\d+\\.\\d+)\"\n| stats count by user, src" },
           { callout: { eyebrow: "Order of operations", p: "eval runs after the search and before stats only if you put it there. Position in the pipeline is the whole game." } }
         ]),
         L("transaction and eventstats", "Reading", 11, [
@@ -516,7 +516,7 @@ window.COURSE = {
         ]),
         L("File integrity monitoring", "Reading", 10, [
           { p: "FIM watches files and tells you when they change: content, permissions, owner, size, hash. Point it at the things an attacker would touch and ignore the things that change constantly by design." },
-          { code: "<syscheck>\n  <directories check_all=\"yes\">/etc</directories>\n  <directories check_all=\"yes\">/usr/bin,/usr/sbin</directories>\n  <directories check_all=\"yes\">C:\\\\Windows\\\\System32\\\\drivers\\\\etc</directories>\n  <ignore>/etc/mtab</ignore>\n  <frequency>300</frequency>\n</syscheck>" },
+          { code: "<syscheck>\n  <directories check_all=\"yes\">/etc</directories>\n  <directories check_all=\"yes\">/usr/bin,/usr/sbin</directories>\n  <directories check_all=\"yes\">C:\\Windows\\System32\\drivers\\etc</directories>\n  <ignore>/etc/mtab</ignore>\n  <frequency>300</frequency>\n</syscheck>" },
           { p: "The value is the baseline. A change to /etc/passwd at 2am with no package install behind it is a finding; the same change during a patch window is not. Without a baseline, every change is noise." }
         ]),
         L("Security configuration assessment", "Reading", 9, [
@@ -655,13 +655,13 @@ window.COURSE = {
         ]),
         L("Sigma to SPL and to Wazuh XML", "Reading", 12, [
           { p: "Conversion is mechanical until it is not. Most of a Sigma rule translates cleanly; the parts that do not are the ones worth knowing." },
-          { code: "# the same rule as SPL\nindex=main sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventCode=1\n| eval parent=lower(ParentImage), img=lower(Image)\n| where (like(parent, \"%\\\\winword.exe\") OR like(parent, \"%\\\\excel.exe\"))\n  AND like(img, \"%\\\\powershell.exe\")\n  AND like(CommandLine, \"%-enc%\")\n| table _time, host, User, parent, img, CommandLine" },
+          { code: "# the same rule as SPL\nindex=main sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventCode=1\n| eval parent=lower(ParentImage), img=lower(Image)\n| where (like(parent, \"%\\winword.exe\") OR like(parent, \"%\\excel.exe\"))\n  AND like(img, \"%\\powershell.exe\")\n  AND like(CommandLine, \"%-enc%\")\n| table _time, host, User, parent, img, CommandLine" },
           { ul: ["<strong>Field names differ</strong>: Sysmon in Splunk is XmlWinEventLog, in Wazuh it is different again.", "<strong>Wildcards differ</strong>: endswith becomes a like with a leading %, and case handling is explicit.", "<strong>Condition logic</strong>: a Sigma 'selection and not filter' becomes a where clause you have to write carefully.", "<strong>What never survives</strong>: assumptions about field extraction. If the field is not extracted, the rule silently matches nothing."] },
           { callout: { eyebrow: "Prove it", p: "After conversion, run the rule against a known-bad event and a known-good one. If it fires on neither, it is broken, not quiet." } }
         ]),
         L("Regex for triage", "Reading", 10, [
           { p: "You do not need to be a regex expert. You need six patterns that cover almost every triage question." },
-          { code: "^                       start of string\n$                       end of string\n\\\\s                      any whitespace\n\\\\S                      anything but whitespace\n.*                      anything, greedy\n(?<name>...)            a named capture group\n[abc]                   one of these characters" },
+          { code: "^                       start of string\n$                       end of string\n\\s                      any whitespace\n\\S                      anything but whitespace\n.*                      anything, greedy\n(?<name>...)            a named capture group\n[abc]                   one of these characters" },
           { p: "The practical use: pull a value out of a message you cannot otherwise parse, and match a known pattern such as an encoded PowerShell flag or a base64 blob. Keep it tight; a loose regex in a detection is a false positive generator." },
           { p: "Test every regex against real lines before it goes near a rule. Ten lines that should match and ten that should not, and check both." }
         ]),
@@ -917,9 +917,9 @@ window.COURSE = {
         ]),
         L("Persistence: Run keys, services, tasks, WMI", "Reading", 13, [
           { p: "Four places Windows will run something for you later, and each has a specific event." },
-          { ul: ["<strong>Run keys</strong>: HKCU or HKLM Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run. Sysmon event 13 (registry value set).", "<strong>Services</strong>: a new service, event 7045, usually pointing at a binary in a writable path.", "<strong>Scheduled tasks</strong>: event 4698, or schtasks.exe on a command line, or Sysmon 1 with task arguments.", "<strong>WMI subscription</strong>: permanent event consumer, which is quiet and survives reboots. Sysmon 19/20/21 or a WMI activity log entry."] },
+          { ul: ["<strong>Run keys</strong>: HKCU or HKLM Software\\Microsoft\\Windows\\CurrentVersion\\Run. Sysmon event 13 (registry value set).", "<strong>Services</strong>: a new service, event 7045, usually pointing at a binary in a writable path.", "<strong>Scheduled tasks</strong>: event 4698, or schtasks.exe on a command line, or Sysmon 1 with task arguments.", "<strong>WMI subscription</strong>: permanent event consumer, which is quiet and survives reboots. Sysmon 19/20/21 or a WMI activity log entry."] },
           { code: "# the check that finds most of it\nindex=main EventCode=7045 | table _time, host, Service_Name, Service_File_Name\nindex=main EventCode=4698 | table _time, host, TaskName, Command" },
-          { p: "Look at where the binary lives. A service running from C:\\\\Windows\\\\System32 is normal; the same service running from C:\\\\Users\\\\Public\\\\ or C:\\\\ProgramData\\\\ is a finding." },
+          { p: "Look at where the binary lives. A service running from C:\\Windows\\System32 is normal; the same service running from C:\\Users\\Public\\ or C:\\ProgramData\\ is a finding." },
           { callout: { eyebrow: "Triage shortcut", p: "New service plus a binary in a user-writable path plus creation outside a patch window is enough to escalate without further analysis." } }
         ]),
         L("Privilege escalation", "Reading", 10, [
@@ -929,7 +929,7 @@ window.COURSE = {
         ]),
         L("Credential access: LSASS and SAM", "Reading", 11, [
           { p: "Credentials are the goal, because they let the attacker move without malware. Two targets: LSASS in memory (live credentials and hashes) and the SAM database (local account hashes)." },
-          { code: "# the detections\nSysmon 10: process accessed lsass.exe with read rights\n  (GrantedAccess 0x1010 or 0x1410 are the classics)\n4688: procdump.exe -ma lsass.exe\n4688: reg save HKLM\\\\SAM sam.hiv\nEvent 4656: handle to lsass requested" },
+          { code: "# the detections\nSysmon 10: process accessed lsass.exe with read rights\n  (GrantedAccess 0x1010 or 0x1410 are the classics)\n4688: procdump.exe -ma lsass.exe\n4688: reg save HKLM\\SAM sam.hiv\nEvent 4656: handle to lsass requested" },
           { p: "Mimikatz is rarely the tool any more; the behaviour is the same. Any process that is not a known security product reading LSASS memory is worth an alert." },
           { callout: { eyebrow: "Why this matters more than malware", p: "Once hashes are stolen, the attacker is a legitimate user with legitimate credentials. Detection has to move to behaviour: unusual logons, unusual hosts, unusual times." } }
         ]),
@@ -1061,7 +1061,7 @@ window.COURSE = {
         L("Reading a sandbox report", "Reading", 13, [
           { p: "Five parts of a report matter, and the rest is noise. Read them in this order." },
           { ul: ["<strong>1. Process tree</strong>: what started what. The first three levels tell you the execution chain.", "<strong>2. Network</strong>: DNS queries, HTTP requests, and any host that is not a known CDN or update service.", "<strong>3. Dropped files</strong>: paths and hashes, especially anything in AppData, Temp or ProgramData.", "<strong>4. Persistence</strong>: Run keys, services, scheduled tasks the sample created.", "<strong>5. ATT&CK mapping</strong>: the platform's own tags, useful as a checklist rather than a verdict."] },
-          { code: "# the shape of a verdict\nExecution:  invoice.docm -> powershell -enc -> rundll32\nDropped:    %APPDATA%\\\\svchost.exe (sha256 4f1c...)\nNetwork:    dns lookup update.microsoft-cdn.example (first seen)\nPersistence: HKCU\\\\...\\\\Run\\\\WinUpdate = %APPDATA%\\\\svchost.exe\nVerdict:    malicious, isolate host, block domain" },
+          { code: "# the shape of a verdict\nExecution:  invoice.docm -> powershell -enc -> rundll32\nDropped:    %APPDATA%\\svchost.exe (sha256 4f1c...)\nNetwork:    dns lookup update.microsoft-cdn.example (first seen)\nPersistence: HKCU\\...\\Run\\WinUpdate = %APPDATA%\\svchost.exe\nVerdict:    malicious, isolate host, block domain" },
           { callout: { eyebrow: "What you ignore", p: "Screenshots of a desktop, the sandbox's own score, and the family guess. None of them are evidence you can put in a ticket." } }
         ]),
         L("Malicious documents and macros", "Reading", 11, [
@@ -1236,7 +1236,7 @@ window.COURSE = {
         L("Hunting the ATT&CK gaps", "Reading", 10, [
           { p: "The heat map tells you where to look next. Take your detections, map each to a technique, and the empty cells are the hunt menu. Empty because you have no visibility is a different problem from empty because you have no rule, and it is worth labelling which." },
           { p: "Prioritise by what your environment makes likely. A Windows estate with RDP exposed to the internet should hunt remote services before it hunts firmware. An estate running container workloads should hunt the container techniques first." },
-          { code: "index=sysmon EventCode=1\n| eval cmd = lower(CommandLine)\n| search cmd=\"*\\\\appdata\\\\*\" AND (cmd=\"*-enc*\" OR cmd=\"*-nop*\" OR cmd=\"*downloadstring*\")\n| stats count values(cmd) as commands by Computer, User, ParentImage\n| where count < 3\n| sort - count" },
+          { code: "index=sysmon EventCode=1\n| eval cmd = lower(CommandLine)\n| search cmd=\"*\\appdata\\*\" AND (cmd=\"*-enc*\" OR cmd=\"*-nop*\" OR cmd=\"*downloadstring*\")\n| stats count values(cmd) as commands by Computer, User, ParentImage\n| where count < 3\n| sort - count" },
           { p: "That query hunts for PowerShell run from user-writable paths with the flags attackers like. The `where count < 3` is deliberate: common patterns get filtered, rare ones get read. Rarity is the ranking, not the verdict." }
         ]),
         L("Assume breach", "Reading", 9, [
