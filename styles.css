@@ -865,3 +865,17 @@ footer,.site-foot{color:#43434F;border-top:1px solid rgba(255,255,255,.06)}
 /* empty states */
 .empty-notes{display:flex;flex-direction:column;align-items:flex-start;gap:14px;color:var(--ash);font-size:15px;margin-top:6px}
 .empty-notes p{margin:0}
+
+/* keyboard focus: visible on near-black */
+a:focus-visible,button:focus-visible,.opt:focus-visible,.tool-chip:focus-visible,summary:focus-visible{
+  outline:2px solid #FFCE00;outline-offset:2px;border-radius:6px;
+}
+/* very narrow phones: keep all five tabs on one line */
+@media (max-width:420px){
+  .topbar-inner{padding:0 10px;gap:6px}
+  .topbar .nav{font-size:8.5px;letter-spacing:.02em;gap:4px}
+  .topbar .nav a{padding:5px 6px}
+  .topbar .chip,.topbar .me{font-size:8.5px;padding:5px 7px}
+  .note-card .h{gap:8px}
+  .note-card .h .m{font-size:9.5px;letter-spacing:.06em;white-space:nowrap}
+}
