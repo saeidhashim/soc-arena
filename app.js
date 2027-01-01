@@ -14,6 +14,10 @@ let S = (() => {
   catch (e) { return fresh(); }
 })();
 S.name = S.name || "";
+try {
+  const pref = (window.Cloud && Cloud.email() ? Cloud.email().split("@")[0] : "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (S.name && pref && S.name.toLowerCase().replace(/[^a-z0-9]/g, "") === pref) S.name = "";
+} catch (e) { /* no cloud */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
 
 const dayKey = (d) => { const x = d || new Date(); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
@@ -126,7 +130,7 @@ function topbar(active) {
     ["notes", "Your notes", "notes.html"]
   ];
   return `<header class="topbar"><div class="topbar-inner">
-    <a class="brand" href="index.html">${SITE}<img class="brand-anim" src="banner-hack.gif" alt=""></a>
+    <a class="brand" href="index.html"><img class="brand-anim" src="banner-hack.gif" alt="">${SITE}</a>
     <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" data-k="${k}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
     <div class="bar-right">
       <span id="acct"><span class="me">SH</span></span>
@@ -197,7 +201,7 @@ function home() {
       <div class="who">One thing first</div>
       <h2>What should we call you?</h2>
       <div class="namerow">
-        <input id="nameinput" type="text" maxlength="24" placeholder="Your name" autocomplete="given-name">
+        <input id="nameinput" type="text" maxlength="24" placeholder="Your name" autocomplete="off" spellcheck="false">
         <button class="btn" onclick="App.saveName()">Save</button>
       </div>
       <p class="note">Only used to greet you on the home screen. You can change it later.</p>
@@ -967,6 +971,7 @@ function saveName() {
   const el = document.getElementById('nameinput');
   const v = (el && el.value || '').trim().slice(0, 24);
   if (!v) { toast('Type a name first'); return; }
+  if (v.includes("@")) { toast('A name, not an email'); return; }
   S.name = v; save();
   try { Cloud.pushProfile(S); } catch (e) {}
   renderRoute();
