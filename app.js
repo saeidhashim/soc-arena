@@ -429,10 +429,10 @@ function modulePage() {
       </div>
 
       <aside class="rail">
-        <div class="card tight">
+        ${toolsFor(m).length ? `<div class="card tight">
           <div class="rail-title">Tools</div>
           <div class="tools-chips">${toolsFor(m).map(t => `<span class="tool-chip">${esc(t)}</span>`).join("")}</div>
-        </div>
+        </div>` : ""}
         <div class="card tight">
           <div class="rail-title">Practical</div>
           <p style="margin:0 0 4px;font-size:15px">${esc(m.practical.title)}</p>
@@ -444,7 +444,7 @@ function modulePage() {
 }
 
 function toolsFor(m) {
-  const map = { 1: ["VirtualBox", "Splunk Free", "Ubuntu", "Kali"], 2: ["Sysmon", "Splunk"], 3: ["auditd", "journalctl"], 4: ["Wireshark"], 5: ["Splunk"], 6: ["Splunk"], 7: ["Wazuh"], 8: ["ATT&CK Navigator"], 9: ["Sigma"], 10: ["urlscan", "VirusTotal"], 11: ["Wireshark", "Snort"], 12: ["DVWA"], 13: ["Atomic Red Team", "Wazuh"], 14: ["Wazuh", "auditd"], 15: ["Hybrid Analysis", "VirusTotal"], 16: ["—"], 17: ["AbuseIPDB", "OTX"], 18: ["Caldera"], 19: ["Splunk"], 20: ["BOTS v3"], 21: ["Wazuh", "Kali"], 22: ["—"] };
+  const map = { 1: ["VirtualBox", "Splunk Free", "Ubuntu", "Kali"], 2: ["Sysmon", "Splunk"], 3: ["auditd", "journalctl"], 4: ["Wireshark"], 5: ["Splunk"], 6: ["Splunk"], 7: ["Wazuh"], 8: ["ATT&CK Navigator"], 9: ["Sigma"], 10: ["urlscan", "VirusTotal"], 11: ["Wireshark", "Snort"], 12: ["DVWA"], 13: ["Atomic Red Team", "Wazuh"], 14: ["Wazuh", "auditd"], 15: ["Hybrid Analysis", "VirusTotal"], 16: [], 17: ["AbuseIPDB", "OTX"], 18: ["Caldera"], 19: ["Splunk"], 20: ["BOTS v3"], 21: ["Wazuh", "Kali"], 22: [] };
   return map[m.num] || ["Splunk"];
 }
 
