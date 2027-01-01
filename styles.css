@@ -464,12 +464,13 @@ textarea:focus{outline:none;border-color:#C9C9CF;box-shadow:0 0 0 3px rgba(255,2
 
 /* ---------- home: fit one laptop screen ---------- */
 @media (max-height:1080px){
-  body.home .page-head{margin-bottom:14px}
+  body.home #page{padding-bottom:18px}
+  body.home .page-head{margin-bottom:10px}
   body.home .page-head h1{font-size:29px;margin-bottom:4px}
   body.home .page-head .sub{font-size:13.5px}
-  body.home .stack,body.home .rail{gap:12px}
+  body.home .stack,body.home .rail{gap:9px}
   body.home .card{padding:18px 20px}
-  body.home .card.tight{padding:13px 16px}
+  body.home .card.tight{padding:10px 14px}
   body.home .continue{padding:16px 20px 18px}
   body.home .continue .art{width:196px;right:10px}
   body.home .continue h2{font-size:22px;margin:8px 0 4px}
@@ -482,13 +483,26 @@ textarea:focus{outline:none;border-color:#C9C9CF;box-shadow:0 0 0 3px rgba(255,2
   body.home .row .small{font-size:12px;margin-top:0}
   body.home .card-head{margin-bottom:2px}
   body.home .card-head h2{font-size:18px}
-  body.home .level-num{font-size:34px}
+  body.home .level-num{font-size:28px}
   body.home .level-tag{font-size:13px;margin-bottom:10px}
   body.home .level-foot{font-size:12px;margin-top:7px}
   body.home .streak-days{margin:10px 0 10px}
-  body.home .streak-days i{height:26px}
-  body.home .test-card h3{font-size:15.5px;margin:6px 0 3px}
-  body.home .test-card p{font-size:12.5px;margin:0 0 10px}
+  body.home .streak-days i{height:20px}
+  body.home .test-card h3{font-size:15px;margin:5px 0 2px}
+  body.home .test-card p{font-size:12.5px;margin:0 0 7px}
   body.home .mini-icon{width:26px;height:26px;font-size:13px}
-  body.home .btn{padding:9px 16px}
+  body.home .btn{padding:8px 14px;font-size:13.5px}
+}
+@media (max-height:860px){
+  body.home .page-head h1{font-size:24px}
+  body.home .continue .art{width:160px}
+  body.home .continue h2{font-size:19px}
+  body.home .continue .pct{margin-bottom:8px}
+  body.home .row{padding:6px 4px}
+  body.home .card{padding:13px 16px}
+  body.home .card.tight{padding:9px 12px}
+  body.home .streak-days{margin:8px 0}
+  body.home .streak-days i{height:17px}
+  body.home .rail .guide{display:none}
+  body.home .test-card p{margin-bottom:6px}
 }

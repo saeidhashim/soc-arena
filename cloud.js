@@ -88,6 +88,7 @@
     });
 
     if (remote.profile) {
+      if (!S.name && remote.profile.display_name) { S.name = remote.profile.display_name; changed = true; }
       if ((remote.profile.xp || 0) > (S.xp || 0)) { S.xp = remote.profile.xp; changed = true; }
       if ((remote.profile.streak_n || 0) > (S.streak.n || 0)) {
         S.streak.n = remote.profile.streak_n;
@@ -134,7 +135,7 @@
   function pushProfile(S) {
     const c = sb(); if (!c || !user) return;
     quiet(c.from("profiles").upsert({
-      id: user.id, xp: S.xp || 0, streak_n: S.streak.n || 0, streak_last: S.streak.last || null
+      id: user.id, xp: S.xp || 0, streak_n: S.streak.n || 0, streak_last: S.streak.last || null, display_name: S.name || null
     }, { onConflict: "id" }));
   }
 
