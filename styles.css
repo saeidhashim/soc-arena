@@ -768,3 +768,6 @@ footer,.site-foot{color:#43434F;border-top:1px solid rgba(255,255,255,.06)}
 .rows.phases .row{grid-template-columns:38px 1fr 52px 14px;padding:10px 4px}
 .rows.phases .row .small{font-size:12px;margin-top:1px}
 .rows.phases .row .name{font-size:15px}
+
+/* home: keep a little air under the last card */
+#homefit{padding-bottom:22px}
