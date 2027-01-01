@@ -652,7 +652,7 @@ function drawTest() {
   page.innerHTML = `<div class="test-wrap">
     <a class="backlink" href="module.html?m=${m.slug}">← Module ${m.num}</a>
     <div class="test-top">
-      <span class="l">Module ${m.num} test · question ${i + 1} of ${m.test.questions.length}</span>
+      <span class="l">Module ${m.num} test · question ${i + 1} of ${m.test.questions.length}${S.tests[m.id] != null ? ` · last score ${S.tests[m.id]}%${S.tests[m.id] >= m.test.pass ? " (passed)" : ""}` : ""}</span>
       <div class="dots">${m.test.questions.map((_, n) => `<i class="${n === i ? "on" : T.answers[n] != null ? "past" : ""}"></i>`).join("")}</div>
     </div>
     <div class="q-card">
