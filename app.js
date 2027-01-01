@@ -130,7 +130,7 @@ function topbar(active) {
     ["notes", "Your notes", "notes.html"]
   ];
   return `<header class="topbar"><div class="topbar-inner">
-    <a class="brand" href="index.html"><img class="brand-anim" src="banner-hack.gif" alt="">${SITE}</a>
+    <a class="brand" href="index.html"><img class="brand-anim" src="banner-anim.gif" alt="">${SITE}</a>
     <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" data-k="${k}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
     <div class="bar-right">
       <span id="acct"><span class="me">SH</span></span>
@@ -894,8 +894,19 @@ function authPage() {
   const u = Cloud.user;
   if (u) {
     page.innerHTML = shell(`<h2 style="margin-bottom:6px">You're signed in</h2>
-      <p style="color:var(--graphite);margin:0 0 20px">${esc(Cloud.email())}</p>
-      <button class="btn ghost block" onclick="App.signOut()">Sign out</button>`);
+      <p style="color:var(--graphite);margin:0 0 18px">${esc(Cloud.email())}</p>
+      <div style="border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px">
+        <div class="eyebrow" style="margin-bottom:6px">Your name</div>
+        <div class="namerow" style="margin-bottom:2px">
+          <input id="nameinput" type="text" maxlength="24" placeholder="What should we call you?" autocomplete="off" spellcheck="false" value="${esc(S.name || "")}">
+          <button class="btn ghost sm" onclick="App.saveName()">Save</button>
+        </div>
+      </div>
+      <button class="btn ghost block" onclick="App.signOut()">Sign out</button>
+      <div style="border-top:1px solid var(--line);margin:20px 0 14px"></div>
+      <div class="eyebrow" style="margin-bottom:6px">Danger zone</div>
+      <p style="color:var(--ash);font-size:13.5px;margin:0 0 12px">Reset clears every lesson tick, test score, practical and note on this account. It cannot be undone.</p>
+      <button class="btn quiet block" onclick="App.askReset()">Reset progress</button>`);
     return;
   }
 
@@ -967,6 +978,33 @@ async function signOut() {
 }
 
 /* ---------------- boot ---------------- */
+function askReset() {
+  const m = document.createElement("div");
+  m.className = "modal-scrim";
+  m.id = "resetmodal";
+  m.innerHTML = `<div class="modal">
+    <h3>Reset all progress?</h3>
+    <p>Every lesson tick, test score, practical submission and note on this account goes back to zero. Your account stays, your name stays.</p>
+    <div class="modal-row">
+      <button class="btn quiet" onclick="App.closeReset()">Keep my progress</button>
+      <button class="btn danger" onclick="App.doReset()">Reset everything</button>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+}
+function closeReset() {
+  const m = document.getElementById("resetmodal");
+  if (m) m.remove();
+}
+async function doReset() {
+  closeReset();
+  try { if (window.Cloud && Cloud.ready && Cloud.user) await Cloud.resetAll(); } catch (e) { /* offline: still clear local */ }
+  S = fresh();
+  save();
+  toast("Progress reset");
+  setTimeout(() => App.rerender(), 300);
+}
+
 function saveName() {
   const el = document.getElementById('nameinput');
   const v = (el && el.value || '').trim().slice(0, 24);
@@ -978,7 +1016,7 @@ function saveName() {
   toast('Saved. Hello, ' + v);
 }
 
-window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), saveName, saveNote, pick, next, retake, submitPractical, showHint, authTab, authGo, magic, signOut, navigate, rerender: () => renderRoute() };
+window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), saveName, askReset, closeReset, doReset, saveNote, pick, next, retake, submitPractical, showHint, authTab, authGo, magic, signOut, navigate, rerender: () => renderRoute() };
 
 const MAP = { home, module: modulePage, lesson: lessonPage, video: videoPage, test: testPage, practical: practicalPage, practice: practicePage, progress: progressPage, notes: notesPage, path: pathPage, auth: authPage };
 const ROUTES = {
