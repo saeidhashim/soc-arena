@@ -20,7 +20,7 @@ window.COURSE = {
       num: 0, id: "m0", slug: "orientation", phase: 0, hours: 2,
       title: "Orientation and the diagnostic",
       blurb: "How the course works, what the gate is, and a 20-minute diagnostic that switches off the modules you can skip.",
-      soccer: "Two minutes here saves you two weeks later. The diagnostic is not a test, it is a shortcut.",
+      guide: "Two minutes here saves you two weeks later. The diagnostic is not a test, it is a shortcut.",
       lessons: [
         L("How this course runs", "Reading", 8, [
           { p: "Every module has the same shape: lessons, one practical, one test. The test gates the next module, so nothing later assumes something earlier you skipped." },
@@ -62,7 +62,7 @@ window.COURSE = {
       num: 1, id: "m1", slug: "inside-the-soc", phase: 1, hours: 8,
       title: "Inside the SOC, your lab, and your first search",
       blurb: "What a shift actually looks like, then you build the lab and put your own logs into a SIEM on day one.",
-      soccer: "Two hours of setup, then you never set anything up again. Nothing here you can't undo with a snapshot.",
+      guide: "Two hours of setup, then you never set anything up again. Nothing here you can't undo with a snapshot.",
       lessons: [
         L("What a SOC actually does", "Reading", 10, [
           { p: "A security operations centre is a room full of people whose job is to notice. Everything else, the tools, the dashboards, the escalation matrix, exists to make noticing faster and to make the noticing provable afterwards." },
@@ -142,7 +142,7 @@ window.COURSE = {
       num: 2, id: "m2", slug: "windows-logging", phase: 1, hours: 8,
       title: "Windows logging and Sysmon",
       blurb: "Process trees, the event IDs you will live in, and Sysmon installed with a real config. This is where most Windows alerts come from.",
-      soccer: "Eight hours, and half of it is you generating events on purpose so you recognise them later.",
+      guide: "Eight hours, and half of it is you generating events on purpose so you recognise them later.",
       lessons: [
         L("Process trees and why they matter", "Reading", 11, [
           { p: "A process tree is the parent-child relationship between programs. It is the cheapest context you get: <em>winword.exe</em> spawning PowerShell is the alert, not the PowerShell itself." },
@@ -200,7 +200,7 @@ window.COURSE = {
       num: 3, id: "m3", slug: "linux-logging", phase: 1, hours: 8,
       title: "Linux logging and auditd",
       blurb: "auth.log, journald and auditd, plus the log lines for brute force, privilege escalation and persistence.",
-      soccer: "The Linux module is mostly reading. The practical is where it sticks.",
+      guide: "The Linux module is mostly reading. The practical is where it sticks.",
       lessons: [
         L("Where Linux writes things down", "Reading", 11, [
           { p: "A Linux box writes to three places, and knowing which one holds the answer is most of the skill. <strong>auth.log</strong> (or secure on Red Hat family) holds authentication: logins, sudo, sshd, cron sessions. <strong>syslog</strong> holds the general chatter: services starting, kernel messages, mail. <strong>journald</strong> holds everything systemd touches, in binary, queried with journalctl." },
@@ -276,7 +276,7 @@ window.COURSE = {
       num: 4, id: "m4", slug: "networking-for-defenders", phase: 1, hours: 8,
       title: "Networking for defenders",
       blurb: "The 5-tuple, DNS, TLS and the data ladder. Taught after your own logs, so every concept lands on something you have seen.",
-      soccer: "You already know some of this. Take the skip test if you can read a 5-tuple without thinking.",
+      guide: "You already know some of this. Take the skip test if you can read a 5-tuple without thinking.",
       lessons: [
         L("The 5-tuple", "Reading", 11, [
           { p: "Source IP, source port, destination IP, destination port, protocol. Five values that identify one conversation. Almost every network alert you will triage is a question about a 5-tuple: is this one normal for this host." },
@@ -353,7 +353,7 @@ window.COURSE = {
       num: 5, id: "m5", slug: "siem-fundamentals", phase: 2, hours: 8,
       title: "SIEM fundamentals, and what your install is really doing",
       blurb: "Collect, parse, normalise, index, correlate, alert, retain. Your Splunk stops being a black box.",
-      soccer: "This is the module where the thing you installed in M1 starts making sense.",
+      guide: "This is the module where the thing you installed in M1 starts making sense.",
       lessons: [
         L("What a SIEM actually does", "Reading", 12, [
           { p: "A SIEM is six jobs in a row: collect, parse, normalise, index, correlate, alert. Every problem you will ever have with a SIEM is a problem at one of those six stages, and knowing which stage is failing is most of the diagnosis." },
@@ -422,7 +422,7 @@ window.COURSE = {
       num: 6, id: "m6", slug: "spl-craft", phase: 2, hours: 10,
       title: "Search and SPL craft",
       blurb: "Thirty drills against your own machine data, then a three-panel dashboard.",
-      soccer: "This is the module people quit. Do the drills, they are the job.",
+      guide: "This is the module people quit. Do the drills, they are the job.",
       lessons: [
         L("Search anatomy and time modifiers", "Reading", 12, [
           { p: "Every SPL search is a pipeline. The first term is the search itself: index, sourcetype, and the filter. Everything after a pipe takes the previous result and does something to it. Read left to right, one stage at a time." },
@@ -495,7 +495,7 @@ window.COURSE = {
       num: 7, id: "m7", slug: "wazuh", phase: 2, hours: 10,
       title: "Wazuh, the open-source SIEM and XDR",
       blurb: "Manager, agent, indexer, dashboard. The tool that actually alerts on your laptop.",
-      soccer: "Wazuh is the tightest fit on 16 GB. Read the sizing note before you install.",
+      guide: "Wazuh is the tightest fit on 16 GB. Read the sizing note before you install.",
       lessons: [
         L("Manager, agent, indexer, dashboard", "Reading", 12, [
           { p: "Wazuh is four pieces, and knowing which piece does what saves hours of confusion. The <strong>agent</strong> runs on the endpoint, reads its logs and watches its files. The <strong>manager</strong> receives, decodes and applies rules. The <strong>indexer</strong> stores the alerts. The <strong>dashboard</strong> is the web interface over the indexer." },
@@ -562,7 +562,7 @@ window.COURSE = {
       num: 8, id: "m8", slug: "frameworks", phase: 2, hours: 8,
       title: "Frameworks, models and risk language",
       blurb: "Kill Chain, Diamond, Pyramid of Pain, ATT&CK, CVSS. The vocabulary that gets you taken seriously.",
-      soccer: "Framework names are not the point. Knowing which one to reach for in a ticket is.",
+      guide: "Framework names are not the point. Knowing which one to reach for in a ticket is.",
       lessons: [
         L("Kill Chain and Unified Kill Chain", "Reading", 10, [
           { p: "The Cyber Kill Chain splits an intrusion into seven stages: reconnaissance, weaponisation, delivery, exploitation, installation, command and control, actions on objective. It is a narrative skeleton, and its value is that it tells you where you are in the story." },
@@ -630,7 +630,7 @@ window.COURSE = {
       num: 9, id: "m9", slug: "detection-engineering", phase: 2, hours: 10,
       title: "Detection engineering and Sigma",
       blurb: "Write three rules, convert them to SPL and Wazuh, prove each fires, then tune one down.",
-      soccer: "A rule you have not seen fire is a rule you do not have.",
+      guide: "A rule you have not seen fire is a rule you do not have.",
       lessons: [
         L("Anatomy of a detection", "Reading", 11, [
           { p: "Every useful detection has the same five parts: the behaviour, the data that shows it, the logic that isolates it, the threshold that makes it meaningful, and the response it deserves." },
@@ -699,7 +699,7 @@ window.COURSE = {
       num: 10, id: "m10", slug: "phishing", phase: 3, hours: 10,
       title: "Phishing analysis",
       blurb: "Headers, SPF, DKIM, DMARC alignment, redirect chains, and the two tickets you write at the end.",
-      soccer: "The most common alert in every SOC. Get this one fast and you will look competent in week one.",
+      guide: "The most common alert in every SOC. Get this one fast and you will look competent in week one.",
       lessons: [
         L("Email flow and the Received chain", "Reading", 12, [
           { p: "An email is a sequence of handoffs, and every server that touches it adds a Received header at the top. Read them bottom-up: the bottom entry is the first server, the top is the one that delivered it to you." },
@@ -765,7 +765,7 @@ window.COURSE = {
       num: 11, id: "m11", slug: "network-traffic", phase: 3, hours: 12,
       title: "Network traffic and IDS analysis",
       blurb: "Four PCAPs from real malware traffic, one C2 channel to find, one Snort rule to write.",
-      soccer: "Beacon maths is the part everyone gets wrong the first time. Interval, jitter, size.",
+      guide: "Beacon maths is the part everyone gets wrong the first time. Interval, jitter, size.",
       lessons: [
         L("The PCAP triage workflow", "Reading", 12, [
           { p: "A PCAP is thousands of packets and one story. The workflow is always the same: start with the summary, narrow to a host, narrow to a session, then read the content only of the session that matters." },
@@ -834,7 +834,7 @@ window.COURSE = {
       num: 12, id: "m12", slug: "web-attacks", phase: 3, hours: 10,
       title: "Web attack detection",
       blurb: "nginx, Apache and IIS logs, SQLi, XSS, LFI, scanner noise and webshell patterns.",
-      soccer: "You generate the logs yourself here, which is why the module lands.",
+      guide: "You generate the logs yourself here, which is why the module lands.",
       lessons: [
         L("Reading nginx, Apache and IIS logs", "Reading", 11, [
           { p: "Every web server writes one line per request, and the line is a sentence: who, what, from where, and how it went. Learn the field order once and it applies everywhere with small variations." },
@@ -901,7 +901,7 @@ window.COURSE = {
       num: 13, id: "m13", slug: "windows-intrusion", phase: 3, hours: 12,
       title: "Windows intrusion triage",
       blurb: "The hands-on-keyboard chain, end to end, caught in Wazuh and Splunk and written as a timeline.",
-      soccer: "Eight techniques, eight alerts, one timeline. This is the module your interview will ask about.",
+      guide: "Eight techniques, eight alerts, one timeline. This is the module your interview will ask about.",
       lessons: [
         L("Initial access and execution", "Reading", 12, [
           { p: "An intrusion on a Windows estate starts one of four ways: a phish that led to a document macro, a vulnerable internet-facing service, stolen credentials used over VPN or RDP, or a supply-chain installer. Each leaves a different first footprint." },
@@ -978,7 +978,7 @@ window.COURSE = {
       num: 14, id: "m14", slug: "linux-intrusion", phase: 3, hours: 10,
       title: "Linux intrusion triage",
       blurb: "Brute force to persistence, reconstructed from staged Linux logs and detected across three sources.",
-      soccer: "You reconstruct a log bundle blind first, then check it against the full dataset. That order matters.",
+      guide: "You reconstruct a log bundle blind first, then check it against the full dataset. That order matters.",
       lessons: [
         L("SSH brute force vs a successful login", "Reading", 11, [
           { p: "The same three lines from M3, now as an investigation. Failures, then a success, then what the session did. The verdict depends on whether the success was a real user at a real time." },
@@ -1041,7 +1041,7 @@ window.COURSE = {
       num: 15, id: "m15", slug: "malware-analysis", phase: 3, hours: 8,
       title: "Malware and sandbox analysis for the SOC",
       blurb: "No reverse engineering. Read a sandbox report, extract indicators, decide containment.",
-      soccer: "Three reports, three verdicts. No live malware on your machine, ever.",
+      guide: "Three reports, three verdicts. No live malware on your machine, ever.",
       lessons: [
         L("What an L1 needs, and does not", "Reading", 10, [
           { p: "You are not reverse engineering. You need to answer four questions: what did it do, what did it touch, where did it talk to, and does this host need isolating now." },
@@ -1106,7 +1106,7 @@ window.COURSE = {
       num: 16, id: "m16", slug: "incident-response", phase: 4, hours: 10,
       title: "Incident response process and evidence",
       blurb: "NIST 800-61 in practice, order of volatility, and a full report written from your M13 timeline.",
-      soccer: "This is where the paperwork gets you trusted. It is also the easiest part to do well.",
+      guide: "This is where the paperwork gets you trusted. It is also the easiest part to do well.",
       lessons: [
         L("NIST 800-61 in practice", "Reading", 12, [
           { p: "Four phases: preparation, detection and analysis, containment eradication and recovery, post-incident activity. It reads like bureaucracy until you are in an incident and need to know what to do next." },
@@ -1172,7 +1172,7 @@ window.COURSE = {
       num: 17, id: "m17", slug: "threat-intel", phase: 4, hours: 6,
       title: "Threat intelligence in triage",
       blurb: "VirusTotal, AbuseIPDB, URLhaus, OTX. Enrich ten indicators and write the decision table.",
-      soccer: "Attribution is not your job at L1. Enrichment is.",
+      guide: "Attribution is not your job at L1. Enrichment is.",
       lessons: [
         L("Indicator vs behaviour", "Reading", 10, [
           { p: "An indicator is a fact about one instance: this IP, this hash, this domain. A behaviour is a pattern that survives the instance changing. Indicators expire in days; behaviour lasts until the attacker changes how they work." },
@@ -1225,7 +1225,7 @@ window.COURSE = {
       num: 18, id: "m18", slug: "threat-hunting", phase: 4, hours: 8,
       title: "Threat hunting and purple teaming",
       blurb: "One hypothesis, hunted properly, then the technique run to prove the hunt catches it.",
-      soccer: "A hunt with no hypothesis is just scrolling. Pick one and write it down.",
+      guide: "A hunt with no hypothesis is just scrolling. Pick one and write it down.",
       lessons: [
         L("Hypothesis-driven hunting", "Reading", 11, [
           { p: "A hunt starts with a sentence you can be wrong about. Not a tool, not a dashboard: a claim about your estate that is either true or false. If you cannot write the sentence, you are browsing, and browsing has no end and no result." },
@@ -1289,7 +1289,7 @@ window.COURSE = {
       num: 19, id: "m19", slug: "soc-operations", phase: 4, hours: 8,
       title: "SOC operations craft",
       blurb: "Tickets, handover, workbooks, the metrics that matter, and where automation actually fits.",
-      soccer: "The unglamorous module that makes you easy to work with. That is worth more than it sounds.",
+      guide: "The unglamorous module that makes you easy to work with. That is worth more than it sounds.",
       lessons: [
         L("A ticket a manager can read", "Reading", 10, [
           { p: "The ticket is the work. If it is not in the ticket, it did not happen: not the check you ran, not the call you made, not the reason you closed it. Writing for the next reader is the skill, and the next reader is a tired analyst at 3am or an auditor in eight months." },
@@ -1352,7 +1352,7 @@ window.COURSE = {
       num: 20, id: "m20", slug: "capstone-a", phase: 5, hours: 10,
       title: "Capstone A: dataset investigation",
       blurb: "A full intrusion on Splunk BOTS v3. Timeline, indicators, root cause, containment.",
-      soccer: "No hints on this one. You have the method now.",
+      guide: "No hints on this one. You have the method now.",
       lessons: [
         L("The brief and the dataset", "Reading", 10, [
           { p: "BOTS v3 is a real intrusion, captured in Splunk's Boss of the SOC competition and published as a pre-indexed app. It is messy in the way real data is messy: multiple hosts, several accounts, some of the activity legitimate and some not, and no pointer telling you which is which." },
@@ -1381,7 +1381,7 @@ window.COURSE = {
       num: 21, id: "m21", slug: "capstone-b", phase: 5, hours: 10,
       title: "Capstone B: live-fire",
       blurb: "A staged intrusion replays into your SIEM for three hours. Detect, triage, respond, then write the detection you were missing.",
-      soccer: "Three hours on the clock, staged logs already flowing. Snapshot first, then go.",
+      guide: "Three hours on the clock, staged logs already flowing. Snapshot first, then go.",
       lessons: [
         L("The scenario", "Reading", 10, [
           { p: "You are the analyst on shift. A Linux web server and a Windows workstation sit in your lab, Wazuh and Splunk are watching both, and the intrusion has already happened. The staged bundle that ships with this module replays it into your SIEM: real-looking events, in the order they occurred, starting the moment you begin." },
@@ -1410,7 +1410,7 @@ window.COURSE = {
       num: 22, id: "m22", slug: "interview-ready", phase: 5, hours: 8,
       title: "Interview and portfolio readiness",
       blurb: "The questions an L1 interview actually asks, and the portfolio that answers them before you speak.",
-      soccer: "Six write-ups from M10 to M21 and you walk in with proof, not adjectives.",
+      guide: "Six write-ups from M10 to M21 and you walk in with proof, not adjectives.",
       lessons: [
         L("The questions an L1 interview asks", "Reading", 12, [
           { p: "The interview is not a trivia test. It is a check on whether you can be trusted with a queue at 3am. Almost every question is one of five, wearing different clothes." },
