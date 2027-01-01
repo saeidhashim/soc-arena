@@ -391,7 +391,7 @@ function modulePage() {
     </div>
 
     ${mv ? `<div class="module-video">
-      <video class="video-el" controls playsinline preload="metadata">
+      <video class="video-el" controls playsinline preload="metadata" poster="poster.png">
         <source src="${mv.file}" type="video/mp4">
       </video>
       <div class="mv-meta">${esc(mv.title)} · ${mv.min} min</div>
@@ -594,7 +594,7 @@ function videoPageLegacy() {
         <div class="video-shell">
           <div class="video-frame">
             ${v.file
-              ? `<video class="video-el" controls playsinline preload="metadata">
+              ? `<video class="video-el" controls playsinline preload="metadata" poster="poster.png">
                    <source src="${v.file}" type="video/mp4">
                  </video>`
               : `<div class="video-poster-fallback"></div>
@@ -885,7 +885,12 @@ function notesPage() {
         <div style="font-size:15px;color:var(--graphite);white-space:pre-wrap">${esc(S.notes[k])}</div>
         <div style="margin-top:12px"><a class="btn ghost sm" href="${lessonUrl(m, Number(li))}">Open the lesson</a></div>
       </div>`;
-    }).join("") : `<div style="color:var(--ash);font-size:15px">No notes yet. Write one on any lesson.</div>`}`;
+    }).join("") : (() => {
+      const cm = currentModule();
+      return `<div class="empty-notes">
+        <a class="btn ghost sm" href="${cm ? modUrl(cm) : "path.html"}">${cm ? "Open Module " + cm.num + " · " + esc(cm.title) : "See the path"}</a>
+      </div>`;
+    })()}`;
 }
 
 /* ---------------- path ---------------- */
