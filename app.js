@@ -344,9 +344,21 @@ function fitHome() {
   const el = document.getElementById("homefit");
   if (!el) return;
   el.style.zoom = "";
-  const fits = () => document.documentElement.scrollHeight <= window.innerHeight - 18;
-  if (fits()) return;
-  for (let z = 0.99; z >= 0.68; z -= 0.01) {
+  // body carries min-height:100vh, so scrollHeight never drops below the viewport:
+  // fit to the viewport itself, and let the home block's own bottom padding give the breathing room
+  const fits = () => document.documentElement.scrollHeight <= window.innerHeight + 1;
+  if (fits()) {
+    // there is spare height: grow the page so it fills the screen, stopping before it overflows
+    let last = 1;
+    for (let z = 1.01; z <= 1.35; z += 0.01) {
+      el.style.zoom = z.toFixed(2);
+      if (!fits()) break;
+      last = z;
+    }
+    el.style.zoom = last.toFixed(2);
+    return;
+  }
+  for (let z = 0.99; z >= 0.60; z -= 0.01) {
     el.style.zoom = z.toFixed(2);
     if (fits()) return;
   }
