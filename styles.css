@@ -464,7 +464,8 @@ textarea:focus{outline:none;border-color:#C9C9CF;box-shadow:0 0 0 3px rgba(255,2
 
 /* ---------- home: fit one laptop screen ---------- */
 @media (max-height:1080px){
-  body.home #page{padding-bottom:18px}
+  body.home #page{padding-bottom:4px}
+  body.home .site-foot,body.home footer{display:none}
   body.home .page-head{margin-bottom:10px}
   body.home .page-head h1{font-size:29px;margin-bottom:4px}
   body.home .page-head .sub{font-size:13.5px}
@@ -509,3 +510,6 @@ textarea:focus{outline:none;border-color:#C9C9CF;box-shadow:0 0 0 3px rgba(255,2
 
 /* neutral poster area where the video poster used to be */
 .video-poster-fallback{width:100%;aspect-ratio:16/9;border-radius:var(--r-xl);background:linear-gradient(135deg,#111 0%,#1c1c1c 60%,#FFCE00 200%)}
+
+body.home{overflow-x:hidden}
+body.home #homefit{transform-origin:top left}
