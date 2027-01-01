@@ -122,6 +122,94 @@ function greeting() {
 }
 
 /* ---------------- chrome ---------------- */
+
+/* ---------- banner motion (replaces the badge) ---------- */
+const _fxq = new URLSearchParams(location.search);
+const BANNER_FX = (_fxq.get("fx") || "dots"); // "code" | "dots"
+const BANNER_FXO = Math.max(0.2, Math.min(3, parseFloat(_fxq.get("fxo") || "1.7"))); // intensity dial
+function startBannerFX() {
+  const cv = document.querySelector(".topbar .banner-fx");
+  if (!cv) return;
+  const bar = cv.parentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  let w = 0, h = 0, ctx = cv.getContext("2d");
+  function size() {
+    w = bar.clientWidth; h = bar.clientHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cv.style.width = w + "px"; cv.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  size();
+  addEventListener("resize", size, { passive: true });
+
+  const LINES = [
+    "sshd[2210]: accepted publickey for analyst from 10.10.4.12",
+    "sysmon evt 1  process create  powershell.exe -nop -w hidden",
+    "GET /admin/config.php 404  10.10.4.31  ua=curl/8.4",
+    "splunk idx=wineventlog  EventCode=4625  count=41  src=10.10.9.7",
+    "suricata [1:2027865] ET SCAN potential ssh brute force",
+    "auditd type=SYSCALL  execve=/usr/bin/nc  uid=0",
+  ];
+  const DOT_PITCH = 13;
+  let t0 = performance.now();
+
+  function code(ts) {
+    const t = (ts - t0) / 1000;
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = "10.5px 'JetBrains Mono', ui-monospace, monospace";
+    ctx.textBaseline = "middle";
+    const y = Math.round(h * 0.52);
+    const speed = 11; // px per second
+    const line = LINES.join("     ") + "     ";
+    const lw = ctx.measureText(line).width || 800;
+    let x = -((t * speed) % lw);
+    ctx.fillStyle = "rgba(226,226,238," + (0.048 * BANNER_FXO).toFixed(3) + ")";
+    for (; x < w; x += lw) ctx.fillText(line, x, y);
+    const gx = ((t * 26) % (w + 300)) - 150;
+    const g = ctx.createLinearGradient(gx - 110, 0, gx + 110, 0);
+    g.addColorStop(0, "rgba(255,206,0,0)");
+    g.addColorStop(0.5, "rgba(255,206,0," + (0.035 * BANNER_FXO).toFixed(3) + ")");
+    g.addColorStop(1, "rgba(255,206,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(gx - 110, 0, 220, h);
+  }
+
+  function dots(ts) {
+    const t = (ts - t0) / 1000;
+    ctx.clearRect(0, 0, w, h);
+    const cols = Math.ceil(w / DOT_PITCH), rows = Math.ceil(h / DOT_PITCH);
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        const x = i * DOT_PITCH + 6.5, y = j * DOT_PITCH + 6.5;
+        const wave = Math.sin((i * 0.35) + (j * 0.22) - t * 0.9);
+        const a = (0.042 + Math.max(0, wave) * 0.115) * BANNER_FXO;
+        ctx.fillStyle = "rgba(232,232,242," + a.toFixed(3) + ")";
+        ctx.fillRect(x - 1, y - 1, 2, 2);
+      }
+    }
+    const gx = ((t * 90) % (w + 320)) - 160;
+    const g = ctx.createLinearGradient(gx - 140, 0, gx + 140, 0);
+    g.addColorStop(0, "rgba(255,206,0,0)");
+    g.addColorStop(0.5, "rgba(255,206,0," + (0.038 * BANNER_FXO).toFixed(3) + ")");
+    g.addColorStop(1, "rgba(255,206,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(gx - 140, 0, 280, h);
+  }
+
+  const draw = BANNER_FX === "dots" ? dots : code;
+  if (reduce) { draw(performance.now()); return; }
+  let raf = 0, last = 0;
+  function loop(ts) {
+    raf = requestAnimationFrame(loop);
+    if (ts - last < 33) return; // ~30fps, cheap
+    last = ts; draw(ts);
+  }
+  raf = requestAnimationFrame(loop);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelAnimationFrame(raf);
+    else { raf = requestAnimationFrame(loop); }
+  });
+}
+
 function topbar(active) {
   const nav = [
     ["learn", "Learn", "index.html"],
@@ -129,8 +217,8 @@ function topbar(active) {
     ["progress", "How you're doing", "progress.html"],
     ["notes", "Your notes", "notes.html"]
   ];
-  return `<header class="topbar"><div class="topbar-inner">
-    <a class="brand" href="index.html"><img class="brand-anim" src="banner-anim.gif" alt="">${SITE}</a>
+  return `<header class="topbar"><canvas class="banner-fx" aria-hidden="true"></canvas><div class="topbar-inner">
+    <a class="brand" href="index.html">${SITE}</a>
     <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" data-k="${k}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
     <div class="bar-right">
       <span id="acct"><span class="me">SH</span></span>
@@ -144,6 +232,7 @@ function mount(active) {
     const holder = document.createElement("div");
     holder.innerHTML = topbar(active);
     document.body.insertBefore(holder.firstChild, document.body.firstChild);
+    startBannerFX();
   } else {
     document.querySelectorAll(".topbar .nav a").forEach(a => a.classList.toggle("on", a.dataset.k === active));
   }
