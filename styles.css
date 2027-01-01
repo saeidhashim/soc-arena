@@ -879,3 +879,4 @@ a:focus-visible,button:focus-visible,.opt:focus-visible,.tool-chip:focus-visible
   .note-card .h{gap:8px}
   .note-card .h .m{font-size:9.5px;letter-spacing:.06em;white-space:nowrap}
 }
+input:focus-visible,textarea:focus-visible{outline:2px solid #FFCE00;outline-offset:2px}
