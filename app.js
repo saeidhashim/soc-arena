@@ -89,7 +89,9 @@ function wordsIn(b) {
   return n;
 }
 function lmin(l) {
-  if (!l || l.kind === "Video") return l ? l.min : 0;
+  if (!l) return 0;
+  // videos and hands-on practice carry a real, stated time; only reading is measured from the words
+  if (l.kind === "Video" || l.kind === "Practice") return l.min;
   const w = wordsIn(l.body);
   // measured reading time at 200 words a minute, never under 2 minutes
   return w ? Math.max(2, Math.round(w / 200)) : l.min;
