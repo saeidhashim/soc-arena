@@ -327,7 +327,7 @@ function modulePage() {
           <span class="trophy">🏆</span>
           <div>
             <h3>Prove you got it</h3>
-            <p>${m.test.count ? m.test.count + " questions · " + m.test.pass + "% correct to pass · unlocks after lesson " + m.lessons.length : "The test for this module is still being written"}</p>
+            <p>${m.test.count ? m.test.count + " questions · " + m.test.pass + "% correct to pass · unlocks after lesson " + m.lessons.length : "No test here. The practical is the assessment"}</p>
           </div>
           ${testReady && m.test.questions.length
             ? `<a class="btn" href="test.html?m=${m.slug}">${testPassed(m) ? "Retake" : "Take the test"}</a>`
@@ -541,7 +541,7 @@ function testPage() {
     page.innerHTML = `<div class="crumb"><a href="${modUrl(m)}">Module ${m.num}</a> / Test</div>
       <div class="test-wrap"><div class="card" style="text-align:center;padding:48px">
         <img src="soccer-face.png" alt="" style="width:64px;height:64px;border-radius:50%;margin:0 auto 16px">
-        <h2>This test is still being written</h2>
+        <h2>This module is graded on the practical</h2>
         <p style="color:var(--graphite);max-width:420px;margin:8px auto 22px">Soccer is building the ${m.test.count || 10} questions for Module ${m.num}. The lessons are open in the meantime.</p>
         <a class="btn" href="${modUrl(m)}">Back to the module</a>
       </div></div>`;
