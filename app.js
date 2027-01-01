@@ -279,7 +279,6 @@ function home() {
   const page = $("#page");
 
   page.innerHTML = `<div id="homefit" class="hero">
-    <canvas class="hero-dots" aria-hidden="true"></canvas>
     <div class="hero-inner">
       <div class="page-head" style="margin-bottom:18px">
         <div>
@@ -310,6 +309,7 @@ function home() {
       </div>
     </div>
 
+    <div class="hero-word"><canvas class="hero-dots" aria-hidden="true"></canvas></div>
     <p class="homefoot"><a href="path.html">22 modules, 5 phases · see the path</a></p>
   </div>`;
   startHomeDots();
@@ -327,7 +327,7 @@ function fitHome() {
   if (fits()) {
     // there is spare height: grow the page so it fills the screen, stopping before it overflows
     let last = 1;
-    for (let z = 1.01; z <= 1.35; z += 0.01) {
+    for (let z = 1.01; z <= 1.18; z += 0.01) {
       el.style.zoom = z.toFixed(2);
       if (!fits()) break;
       last = z;
@@ -1115,11 +1115,11 @@ function startHomeDots() {
     const off = document.createElement("canvas");
     off.width = Math.max(1, Math.round(w)); off.height = Math.max(1, Math.round(h));
     const o = off.getContext("2d");
-    const size = Math.min(w * 0.125, h * 0.30);
+    const size = Math.min(w * 0.125, h * 0.82);
     o.font = "800 " + size + "px 'Inter', -apple-system, system-ui, sans-serif";
     o.textAlign = "center"; o.textBaseline = "middle"; o.fillStyle = "#fff";
     if ("letterSpacing" in o) o.letterSpacing = Math.round(size * 0.06) + "px";
-    o.fillText("SOC ARENA", w / 2, h * 0.62);
+    o.fillText("SOC ARENA", w / 2, h * 0.5);
     const data = o.getImageData(0, 0, off.width, off.height).data;
     cols = Math.ceil(w / PITCH); rows = Math.ceil(h / PITCH);
     mask = new Uint8Array(cols * rows);
@@ -1131,20 +1131,20 @@ function startHomeDots() {
   }
 
   function draw(t) {
-    const band = ((t * 0.34) % 1) * (h + 220) - 110;
+    const band = ((t * 0.15) % 1) * (h + 220) - 110;
     const drift = Math.sin(t * 0.5) * 6;
     ctx.clearRect(0, 0, w, h);
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
       const x = i * PITCH + 6 + drift, y = j * PITCH + 6, k = j * cols + i;
       const near = Math.exp(-Math.pow((y - band) / 70, 2));
       if (mask[k]) {
-        const a = Math.min(1, 0.17 + near * 0.80);
+        const a = Math.min(1, 0.12 + near * 0.50);
         ctx.fillStyle = near > 0.25
-          ? "rgba(255,206,0," + (a * 0.9).toFixed(3) + ")"
+          ? "rgba(255,206,0," + (a * 0.78).toFixed(3) + ")"
           : "rgba(230,230,242," + a.toFixed(3) + ")";
         ctx.fillRect(x - 2, y - 2, 4, 4);
       } else {
-        ctx.fillStyle = "rgba(232,232,242," + (0.022 + near * 0.035).toFixed(3) + ")";
+        ctx.fillStyle = "rgba(232,232,242," + (0.015 + near * 0.020).toFixed(3) + ")";
         ctx.fillRect(x - 1, y - 1, 2, 2);
       }
     }
