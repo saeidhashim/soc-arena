@@ -179,10 +179,24 @@ window.COURSE = {
         good: "Four event IDs in your notes with the exact command that produced each, and the same four visible in Splunk.",
         hint: "If Sysmon events are missing from Splunk, the input is usually pointed at the wrong channel. It is the Operational log, not Security."
       },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Event IDs", q: "Which event ID records a new service being installed?", opts: ["4624", "4688", "7045", "1102"], a: 2, why: "7045 is a service installed. It is one of the most reliable persistence signals on Windows." },
+          { cat: "Event IDs", q: "Event 1102 means what?", opts: ["A user was created", "The security log was cleared", "A scheduled task ran", "A logon failed"], a: 1, why: "1102 is the audit log being cleared, which is almost always worth escalating on a workstation." },
+          { cat: "Event IDs", q: "Which event records process creation in the Security log?", opts: ["4688", "4625", "4672", "4720"], a: 0, why: "4688. It only carries command lines if audit policy enables it, which is why Sysmon event 1 is preferred." },
+          { cat: "Logon types", q: "Logon type 10 is what?", opts: ["Console logon", "Network logon", "Remote desktop", "Service logon"], a: 2, why: "Type 2 console, 3 network, 5 service, 10 RDP." },
+          { cat: "Logon types", q: "A type 3 logon from one workstation to another, at 3am, is worth checking because...", opts: ["type 3 is always malicious", "it is lateral movement or file share access, and the timing is unusual", "it means RDP", "it is a service account only"], a: 1, why: "Network logons are normal in a domain, but workstation-to-workstation at 3am is the shape of lateral movement." },
+          { cat: "Sysmon", q: "Which Sysmon event shows the parent process of a new process?", opts: ["Event 3", "Event 7", "Event 1", "Event 11"], a: 2, why: "Event 1 (process create) includes both the image and the parent image, which is what makes process trees readable." },
+          { cat: "Sysmon", q: "Why use the SwiftOnSecurity config rather than Sysmon defaults?", opts: ["It is required by Windows", "It enables the events that matter for detection and filters noise", "It disables logging", "It is the only signed config"], a: 1, why: "Defaults miss command lines and network events. The community config turns on what detections need." },
+          { cat: "Process trees", q: "winword.exe spawning powershell.exe is suspicious because...", opts: ["Word never uses PowerShell", "Office documents with macros are a common initial access route, and PowerShell is the payload", "PowerShell is always malicious", "Word should run as SYSTEM"], a: 1, why: "The parent-child pair is the alert. A document process should not be launching a shell." },
+          { cat: "Process trees", q: "Which chain is the clearest hands-on-keyboard intrusion?", opts: ["explorer.exe -> chrome.exe", "services.exe -> svchost.exe", "winword.exe -> powershell.exe -enc ...", "svchost.exe -> lsass.exe"], a: 2, why: "A document launching an encoded PowerShell command is the classic malicious chain." },
+          { cat: "Telemetry", q: "Sysmon is not running and only the Security log is collected. What can you still detect?", opts: ["Nothing", "Logons, privilege use, account changes, service installs", "Network connections", "File creation"], a: 1, why: "The Security log covers authentication and account events. Command lines, network connections and file creates need Sysmon." }
+        ]
+      }
     },
 
-    {
+        {
       num: 3, id: "m3", slug: "linux-logging", phase: 1, hours: 8,
       title: "Linux logging and auditd",
       blurb: "auth.log, journald and auditd, plus the log lines for brute force, privilege escalation and persistence.",
@@ -340,19 +354,68 @@ window.COURSE = {
       title: "SIEM fundamentals, and what your install is really doing",
       blurb: "Collect, parse, normalise, index, correlate, alert, retain. Your Splunk stops being a black box.",
       soccer: "This is the module where the thing you installed in M1 starts making sense.",
-      draft: true,
       lessons: [
-        L("What a SIEM actually does", "Reading", 12, null),
-        L("Index, sourcetype, field", "Reading", 12, null),
-        L("Forwarders and agents", "Reading", 10, null),
-        L("EDR, SIEM, SOAR, XDR", "Reading", 10, null),
-        L("Why parsing breaks", "Reading", 11, null),
-        L("Walk the pipeline", "Practice", 15, null),
-        L("Break a field extraction and fix it", "Practice", 14, null),
-        L("One saved search worth putting on a wall", "Practice", 12, null)
+        L("What a SIEM actually does", "Reading", 12, [
+          { p: "A SIEM is six jobs in a row: collect, parse, normalise, index, correlate, alert. Every problem you will ever have with a SIEM is a problem at one of those six stages, and knowing which stage is failing is most of the diagnosis." },
+          { ul: ["<strong>Collect</strong>: get the event from the source. If this fails, nothing downstream exists.", "<strong>Parse</strong>: turn a line of text into fields. If this fails, you can search but not filter.", "<strong>Normalise</strong>: map different vendors' field names onto one schema, so user is always user.", "<strong>Index</strong>: store it in a shape that answers questions quickly.", "<strong>Correlate</strong>: combine events across sources into one story.", "<strong>Alert and retain</strong>: decide when to interrupt a human, and how long to keep the evidence."] },
+          { callout: { eyebrow: "The one thing to remember", p: "Collection is boring on purpose. If logs arrive late, twice, or in the wrong shape, every detection built on top of them is wrong." } },
+          { p: "This is also why 'the SIEM is slow' is rarely a SIEM problem. It is usually a search that scans too much, because the data was indexed without the fields that would let it skip." }
+        ]),
+        L("Index, sourcetype, field", "Reading", 12, [
+          { p: "Three words that explain why your search is fast or slow. An <strong>index</strong> is a bucket of data, usually one per source or per retention class. A <strong>sourcetype</strong> is the format, which decides how the data gets parsed. A <strong>field</strong> is a name-value pair extracted from the event, which is what you actually filter on." },
+          { p: "The practical rule: search on fields, not on raw text, and constrain the index and the time range first. A search that starts with a wildcard and no time bound will scan everything and teach you nothing." },
+          { code: "# slow: scans every index, every time, then filters text\n* error\n\n# fast: one index, one sourcetype, one time window, then a field\nindex=main sourcetype=WinEventLog:Security EventCode=4625 earliest=-1h\n| stats count by Account_Name" },
+          { callout: { eyebrow: "Naming habit", p: "A sourcetype should say what the data is, not which server sent it: `linux:auth` beats `server17`. Hosts change, formats do not." } }
+        ]),
+        L("Forwarders and agents", "Reading", 10, [
+          { p: "Data gets into a SIEM three ways, and each has a different failure mode." },
+          { ul: ["<strong>Agent</strong>: a small program on the host ships its own logs. Reliable, needs installing, and stops working silently when the service dies.", "<strong>Agentless</strong>: the SIEM reaches out over WMI, SSH or an API on a schedule. Nothing to install, but it can only see what the protocol exposes, and it polls.", "<strong>Forwarder</strong>: a collector such as syslog relays many devices to one place. Cheap for network gear, and the weakest link when the queue fills."] },
+          { p: "The question that catches most collection problems: what happens when the link is down? A good forwarder buffers to disk and replays. A bad one drops, and your gap looks exactly like a quiet period." },
+          { p: "Check the collector's own health before you trust a negative result. 'No failed logons in the last hour' means nothing if the forwarder stopped at 09:14." }
+        ]),
+        L("EDR, SIEM, SOAR, XDR", "Reading", 10, [
+          { p: "Four products that get confused in interviews and in job ads. The differences are about where the decision is made." },
+          { ul: ["<strong>SIEM</strong>: collects logs from everywhere, correlates, alerts. Broad, slow, sees the network and the servers.", "<strong>EDR</strong>: an agent on the endpoint with deep process-level telemetry and the ability to act on that host, such as isolate or kill.", "<strong>SOAR</strong>: takes the repetitive response steps and automates them: enrich, ticket, block, notify.", "<strong>XDR</strong>: EDR plus other telemetry in one product, correlating across endpoint, identity, email and cloud."] },
+          { p: "For an L1 the practical difference is where you look. A SIEM alert is a log line with context around it. An EDR alert is a process tree with the option to contain. Knowing which one you have changes what you can do in the first five minutes." }
+        ]),
+        L("Why parsing breaks", "Reading", 11, [
+          { p: "Parsing is pattern matching, and patterns break. A vendor changes a log format in an update, a new application writes JSON where the parser expects key-value, or a field name contains a space. The data still arrives and still searches, but the fields are empty, so every detection on those fields quietly stops working." },
+          { p: "The symptom is subtle: a dashboard that shows zero, an alert that never fires, a report that looks clean. Nobody notices until an incident." },
+          { code: "# the check that catches it: does the field actually exist?\nindex=main sourcetype=linux:auth | head 5 | fields *\n# if user, src_ip and action are missing from the field list, parsing is broken\n\n# and the health check: are events still arriving at the rate you expect?\nindex=main | timechart count by sourcetype" },
+          { callout: { eyebrow: "Habit worth keeping", p: "When an alert has been quiet for a week, check that its data source is still arriving before you celebrate." } }
+        ]),
+        L("Walk the pipeline", "Practice", 15, [
+          { p: "Take one event from your own Windows host and follow it: the input stanza that collects it, the sourcetype that parses it, the fields that come out, and the index that stores it." },
+          { code: "# settings > data inputs: the stanza\n[WinEventLog://Security]\nindex = main\ndisabled = 0\n\n# settings > source types: how it parses\n# then, in search, prove the fields exist\nindex=main sourcetype=\"WinEventLog:Security\" | head 1 | fields *" },
+          { p: "If you can trace one event end to end, you can debug any collection problem later by asking which of those four steps is failing." }
+        ]),
+        L("Break a field extraction and fix it", "Practice", 14, [
+          { p: "Deliberately break something small: rename the sourcetype, or remove a field extraction, then search and watch the field disappear. Fix it, then confirm the field is back and the search returns the same rows." },
+          { p: "This is the single most useful debugging skill in a SIEM. Nine out of ten 'the SIEM is broken' tickets are a field that stopped existing." },
+          { callout: { eyebrow: "Why deliberately break it", p: "You learn the failure mode while nothing is at stake. In an incident is a bad time to meet it for the first time." } }
+        ]),
+        L("One saved search worth putting on a wall", "Practice", 12, [
+          { p: "Build a saved search that answers a question you would genuinely want answered every morning, not a search that looks impressive. Failed logons by account is the classic first one, because it is useful and it teaches you what normal looks like." },
+          { code: "index=main sourcetype=\"WinEventLog:Security\" EventCode=4625 earliest=-24h\n| stats count by Account_Name, src\n| where count > 10\n| sort -count" },
+          { p: "Save it, schedule it, and look at it for a week. The value is not the alert, it is learning your own baseline so that later you can tell an anomaly from a Tuesday." }
+        ])
       ],
       practical: { slug: "splunk-pipeline", title: "Walk the pipeline", min: 70, xp: 180, brief: "Break a field extraction, fix it, add Sysmon as a second input, and build one saved search you would actually keep.", steps: [{ t: "Trace one event end to end", s: "Input to indexed field" }, { t: "Break a field extraction", s: "Then fix it" }, { t: "Add Sysmon as a second input", s: "Second sourcetype" }, { t: "Save one search", s: "The one you would put on a wall" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Pipeline", q: "Which stage turns a raw log line into searchable fields?", opts: ["Collect", "Parse", "Index", "Retain"], a: 1, why: "Parsing produces the fields. Without it you can still read the raw text, but you cannot filter on it." },
+          { cat: "Pipeline", q: "Logs arrive 40 minutes late. Which stage is the problem?", opts: ["Parsing", "Collection latency", "Correlation", "Retention"], a: 1, why: "Detection cannot be faster than collection. Late arrival is a collection problem, not a rule problem." },
+          { cat: "Basics", q: "What does a sourcetype decide?", opts: ["Which index the data goes to", "How the data is parsed into fields", "How long data is kept", "Who can search it"], a: 1, why: "Sourcetype is the format definition. Index is storage, retention is policy, roles control access." },
+          { cat: "Basics", q: "Which search is faster?", opts: ["`* error` over all time", "`index=main sourcetype=linux:auth error earliest=-1h`", "`error` with no index", "`index=* error`"], a: 1, why: "Constraining index, sourcetype and time first is what lets the engine skip data." },
+          { cat: "Collection", q: "A forwarder's link goes down for two hours. What should a good forwarder do?", opts: ["Drop the events", "Buffer to disk and replay when the link returns", "Alert and stop", "Send duplicates"], a: 1, why: "Buffering preserves the gap. A forwarder that drops makes the outage look like a quiet period." },
+          { cat: "Collection", q: "An alert has been silent for a week. What do you check first?", opts: ["The detection logic", "Whether the data source is still arriving", "The user's password", "The SIEM licence"], a: 1, why: "Silence usually means no data, not no activity. Check arrival rate before rewriting a rule." },
+          { cat: "Products", q: "What separates EDR from SIEM?", opts: ["EDR is cheaper", "EDR has deep endpoint telemetry and can act on the host", "SIEM only does network", "They are the same product"], a: 1, why: "EDR sits on the endpoint and can isolate or kill. SIEM aggregates logs across sources." },
+          { cat: "Products", q: "What does SOAR do?", opts: ["Stores logs", "Automates repetitive response steps such as enrich, ticket, block", "Replaces the firewall", "Encrypts traffic"], a: 1, why: "SOAR is orchestration and automation on top of the detections the SIEM produces." },
+          { cat: "Parsing", q: "A vendor changes its log format. What is the most likely symptom?", opts: ["The SIEM crashes", "Fields go empty and detections on them silently stop", "Logs are duplicated", "The index fills up"], a: 1, why: "Data still arrives and still searches, but the fields disappear, so anything filtering on them stops working without an error." },
+          { cat: "Basics", q: "Why is `linux:auth` a better sourcetype name than `server17`?", opts: ["It is shorter", "It names the format, and formats survive host renames", "It is required by Splunk", "It sorts better"], a: 1, why: "Name the format, not the machine. Hosts change, log formats do not." }
+        ]
+      }
     },
 
     {
