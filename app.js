@@ -538,60 +538,6 @@ function videoPage() {
   return;
 }
 
-function videoPageLegacy() {
-  mount("learn");
-  const id = params.get("v");
-  const picked = COURSE.videos.find(x => x.id === id);
-  const m = getMod(params.get("m")) || (picked ? getModByNum(picked.module) : null) || currentModule();
-  const list = COURSE.videos.filter(v => v.module === m.num);
-  const v = picked || list[0] || COURSE.videos[0];
-  const page = $("#page");
-
-  if (!list.length) {
-    page.innerHTML = `<div class="crumb"><a href="${modUrl(m)}">Module ${m.num}</a> / Videos</div>
-      <h1 class="sm">No video for this module</h1>
-      <p class="sub" style="margin-bottom:26px">Videos are made only for the topics that reading does not teach well. This module is written, not filmed.</p>
-      <a class="btn" href="${modUrl(m)}">Back to the module</a>`;
-    return;
-  }
-
-  page.innerHTML = `
-    <div class="crumb"><a href="${modUrl(m)}">Module ${m.num} · ${esc(m.title)}</a> / Video</div>
-    <div class="page-head" style="margin-bottom:20px">
-      <div style="flex:1">
-        <h1 class="sm">${esc(v.title)}</h1>
-        <p class="sub">Video · ${v.min} min</p>
-      </div>
-    </div>
-
-    <div style="max-width:980px">
-        <div class="video-shell">
-          <div class="video-frame">
-            ${v.file
-              ? `<video class="video-el" controls playsinline preload="metadata" poster="poster.png">
-                   <source src="${v.file}" type="video/mp4">
-                 </video>`
-              : `<div class="video-poster-fallback"></div>
-                 <div class="video-tag">Video ${v.n}</div>
-                 <div class="subtitle">${esc(v.note)}</div>
-                 <div class="controls">
-                   <button class="play" aria-label="Play">▶</button>
-                   <div class="bar"><i style="width:0%"></i></div>
-                   <span class="time">00:00 / ${String(v.min).padStart(2, "0")}:00 · 1×</span>
-                 </div>`}
-          </div>
-          <div class="video-foot">
-            ${v.file
-              ? `<a class="btn" href="${lessonUrl(m, 0)}">Open the lesson</a>`
-              : `<button class="btn" disabled>Mark as complete</button>`}
-            <a class="btn ghost" href="${modUrl(m)}">Back to the module</a>
-            <span class="note">${v.file ? v.min + " min · narrated" : "Video not uploaded yet"}</span>
-          </div>
-        </div>
-
-    </div>`;
-}
-
 /* ---------------- test ---------------- */
 let T = null;
 
