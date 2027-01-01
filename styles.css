@@ -513,3 +513,8 @@ textarea:focus{outline:none;border-color:#C9C9CF;box-shadow:0 0 0 3px rgba(255,2
 
 body.home{overflow-x:hidden}
 body.home #homefit{transform-origin:top left}
+
+/* banner animation next to the wordmark */
+.brand{display:inline-flex;align-items:center;gap:10px}
+.brand-anim{height:32px;width:auto;display:block}
+@media (max-width:760px){ .brand-anim{height:26px} }
