@@ -1496,7 +1496,7 @@ window.COURSE = {
       ] },
     { id: "v1", n: 1, title: "The TCP handshake in logs", module: 4, min: 8, chapters: [["00:00", "Three packets"], ["02:10", "Half-open means scanned"], ["05:40", "Reading it in a firewall log"]], note: "What the three packets look like once a sensor has written them down." },
     { id: "v2", n: 2, title: "Sysmon process trees", module: 2, min: 2, file: "soc-arena-v2.mp4",
-      chapters: [["00:00", "The room"], ["00:10", "One event, three facts"], ["00:27", "A normal morning"], ["00:39", "The alert"], ["00:52", "Read the command line"], ["01:07", "Walk up"], ["01:15", "Walk down"], ["01:24", "The question at L1"], ["01:42", "Read the tree"]],
+      chapters: [["00:00", "Parent and child"], ["00:10", "One event, three facts"], ["00:27", "A normal morning"], ["00:39", "The alert"], ["00:52", "Read the command line"], ["01:07", "Walk up"], ["01:15", "Walk down"], ["01:24", "The question at L1"], ["01:42", "Read the tree"]],
       note: "Why winword.exe spawning PowerShell is the whole alert.",
       script: [
         ["00:00", "Module 2. Sysmon process trees. If you only learn one thing about Windows triage, make it this."],
