@@ -626,17 +626,14 @@ function drawTest() {
     <div class="q-card">
       <div class="cat">${esc(q.cat)}</div>
       <p class="q">${esc(q.q)}</p>
-      <p class="hint">Choose one answer.</p>
       <div class="opts">
         ${q.opts.map((o, n) => `<button class="opt ${T.answers[i] === n ? "sel" : ""}" onclick="App.pick(${n})">
           <span class="k">${"ABCD"[n]}</span><span>${esc(o)}</span></button>`).join("")}
       </div>
       <div class="test-foot">
-        <div class="guide small"><div><div class="say">${i === 0 ? "No timer. Pick the one you'd defend." : "One at a time. You can go back."}</div></div></div>
         <button class="btn" ${answered ? "" : "disabled"} onclick="App.next()">${i === m.test.questions.length - 1 ? "Finish" : "Next question"}</button>
       </div>
     </div>
-    <div class="test-note">Question ${i + 1} of ${m.test.questions.length} · ${m.test.pass}% correct to pass · one retry</div>
   </div>`;
 }
 
@@ -706,7 +703,6 @@ function practicalPage() {
       </div>
       <div class="btn-row">
         <a class="btn ghost" href="${modUrl(m)}">Back to the module</a>
-        <button class="btn" onclick="App.submitPractical('${p.slug}')">${done ? "Submitted" : "Submit practical"}</button>
       </div>
     </div>
 
@@ -715,10 +711,6 @@ function practicalPage() {
         <div class="card">
           <div class="brief">
             <div class="txt">${esc(p.brief)}</div>
-            <div class="brief-chips">
-              <span class="chip">${p.min} min</span>
-              <span class="chip">${m.num === 10 ? "2 attachments" : m.lessons.length + " lessons"}</span>
-            </div>
           </div>
           <div class="terminal">
             <div class="terminal-bar"><i></i><i></i><i></i><span class="name">lab · module ${m.num}</span></div>
@@ -738,15 +730,14 @@ function practicalPage() {
 
       <aside class="rail">
         <div class="card tight">
-          <div class="rail-title">${p.steps.length} steps to done</div>
+          <div class="rail-title">Steps</div>
           <ul class="steps">
             ${p.steps.map((s, n) => `<li><span class="k ${done ? "done" : n === 0 ? "now" : ""}">${done ? "✓" : n + 1}</span>
               <span><span class="t">${esc(s.t)}</span><div class="s">${esc(s.s)}</div></span></li>`).join("")}
           </ul>
         </div>
         <div class="card tight hint-card">
-          <div class="guide"><div><div class="who">A hint</div><div class="say">${esc(p.hint || "Stuck for 20 minutes? Open the troubleshooting appendix, then move on and come back with the question.")}</div></div></div>
-          <button class="btn quiet block" onclick="App.showHint('${esc(p.hint || "")}')">Show me the hint</button>
+          <button class="btn quiet block" onclick="App.showHint('${esc(p.hint || "")}')">Show me a hint</button>
         </div>
       </aside>
     </div>`;
