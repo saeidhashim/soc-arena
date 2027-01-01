@@ -278,64 +278,41 @@ function home() {
   const ph = currentPhase();
   const page = $("#page");
 
-  page.innerHTML = `<div id="homefit">
-    <div class="page-head" style="margin-bottom:24px">
-      <div>
-        <h1>${greeting()}${S.name ? ", " + esc(S.name) : ""}</h1>
-        <p class="sub">Phase ${ph.id} of 5 · Module ${m.num} of 22 · ${overallPct()}% of the course</p>
+  page.innerHTML = `<div id="homefit" class="hero">
+    <canvas class="hero-dots" aria-hidden="true"></canvas>
+    <div class="hero-inner">
+      <div class="page-head" style="margin-bottom:18px">
+        <div>
+          <h1>${greeting()}${S.name ? ", " + esc(S.name) : ""}</h1>
+          <p class="sub">Module ${m.num} of 22 · ${overallPct()}% done</p>
+          <p class="phase-line">Phase ${ph.id} of 5 · ${esc(ph.name)}</p>
+        </div>
+      </div>
+
+      ${(Cloud.email() && !S.name) ? `<div class="card namecard">
+        <div class="who">One thing first</div>
+        <h2>What should we call you?</h2>
+        <div class="namerow">
+          <input id="nameinput" type="text" maxlength="24" placeholder="Your name" autocomplete="off" spellcheck="false">
+          <button class="btn" onclick="App.saveName()">Save</button>
+        </div>
+        <p class="note">Only used to greet you on the home screen. You can change it later.</p>
+      </div>` : ""}
+
+      <div class="card continue glass">
+        <div class="inner">
+          <div class="meta">Module ${m.num} · ${esc(m.title)}</div>
+          <h2>${esc(l.t)}</h2>
+          <div class="btn-row">
+            <a class="btn" href="${lessonUrl(m, i)}">${isDone(m, i) ? "Open lesson" : "Resume lesson"}</a>
+          </div>
+        </div>
       </div>
     </div>
 
-    ${(Cloud.email() && !S.name) ? `<div class="card namecard">
-      <div class="who">One thing first</div>
-      <h2>What should we call you?</h2>
-      <div class="namerow">
-        <input id="nameinput" type="text" maxlength="24" placeholder="Your name" autocomplete="off" spellcheck="false">
-        <button class="btn" onclick="App.saveName()">Save</button>
-      </div>
-      <p class="note">Only used to greet you on the home screen. You can change it later.</p>
-    </div>` : ""}
-
-    <div class="split">
-      <div class="stack">
-        <div class="card continue">
-          
-          <div class="inner">
-            <div class="guide">
-              <div><div class="who">What to expect</div><div class="say">${esc(m.guide)}</div></div>
-            </div>
-            <h2>${esc(l.t)}</h2>
-            <div class="meta">Module ${m.num} · ${esc(m.title)}</div>
-            <div class="bar"><i style="width:${modPct(m)}%"></i></div>
-            <div class="pct">${modPct(m)}% of this module · lesson ${i + 1} of ${m.lessons.length}</div>
-            <div class="btn-row">
-              <a class="btn" href="${lessonUrl(m, i)}">${isDone(m, i) ? "Open lesson" : "Resume lesson"}</a>
-              <a class="btn ghost" href="path.html">See the path</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><h2>Five phases, one at a time</h2><span class="note">${overallPct()}% done</span></div>
-          <div class="rows phases">
-            ${COURSE.phases.map(p => {
-              const list = phaseMods(p.id);
-              const lessons = list.reduce((a, x) => a + x.lessons.length, 0);
-              const done = list.reduce((a, x) => a + doneCount(x), 0);
-              const pct = lessons ? Math.round(done / lessons * 100) : 0;
-              const modsDone = list.filter(x => modPct(x) === 100).length;
-              return `<a class="row" href="path.html#phase-${p.id}">
-                <span class="num">${String(p.id).padStart(2, "0")}</span>
-                <span><span class="name">${esc(p.name)}</span><div class="small">${list.length} modules</div></span>
-                <span class="count">${modsDone}/${list.length}</span>
-                <span class="chev">›</span>
-              </a>`;
-            }).join("")}
-          </div>
-        </div>
-      </div>
-      ${rail()}
-    </div></div>`;
+    <p class="homefoot"><a href="path.html">22 modules, 5 phases · see the path</a></p>
+  </div>`;
+  startHomeDots();
   fitHome();
 }
 
@@ -1177,3 +1154,82 @@ document.addEventListener("DOMContentLoaded", () => {
   renderRoute();
   syncOnBoot(renderRoute);
 });
+
+
+/* ---------- home backdrop: dot-matrix "SOC ARENA" scanline ---------- */
+function startHomeDots() {
+  const cv = document.querySelector(".hero-dots");
+  if (!cv) return;
+  const host = cv.parentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const ctx = cv.getContext("2d");
+  const PITCH = 12;
+  let w = 0, h = 0, mask = null, cols = 0, rows = 0, lastT = 0;
+
+  function buildMask() {
+    const off = document.createElement("canvas");
+    off.width = Math.max(1, Math.round(w)); off.height = Math.max(1, Math.round(h));
+    const o = off.getContext("2d");
+    const size = Math.min(w * 0.125, h * 0.30);
+    o.font = "800 " + size + "px 'Inter', -apple-system, system-ui, sans-serif";
+    o.textAlign = "center"; o.textBaseline = "middle"; o.fillStyle = "#fff";
+    if ("letterSpacing" in o) o.letterSpacing = Math.round(size * 0.06) + "px";
+    o.fillText("SOC ARENA", w / 2, h * 0.62);
+    const data = o.getImageData(0, 0, off.width, off.height).data;
+    cols = Math.ceil(w / PITCH); rows = Math.ceil(h / PITCH);
+    mask = new Uint8Array(cols * rows);
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const px = Math.min(off.width - 1, Math.round(i * PITCH + PITCH / 2));
+      const py = Math.min(off.height - 1, Math.round(j * PITCH + PITCH / 2));
+      mask[j * cols + i] = data[(py * off.width + px) * 4 + 3] > 40 ? 1 : 0;
+    }
+  }
+
+  function draw(t) {
+    const band = ((t * 0.34) % 1) * (h + 220) - 110;
+    const drift = Math.sin(t * 0.5) * 6;
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const x = i * PITCH + 6 + drift, y = j * PITCH + 6, k = j * cols + i;
+      const near = Math.exp(-Math.pow((y - band) / 70, 2));
+      if (mask[k]) {
+        const a = Math.min(1, 0.17 + near * 0.80);
+        ctx.fillStyle = near > 0.25
+          ? "rgba(255,206,0," + (a * 0.9).toFixed(3) + ")"
+          : "rgba(230,230,242," + a.toFixed(3) + ")";
+        ctx.fillRect(x - 2, y - 2, 4, 4);
+      } else {
+        ctx.fillStyle = "rgba(232,232,242," + (0.022 + near * 0.035).toFixed(3) + ")";
+        ctx.fillRect(x - 1, y - 1, 2, 2);
+      }
+    }
+  }
+
+  function size() {
+    w = host.clientWidth; h = host.clientHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cv.style.width = w + "px"; cv.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildMask();
+    draw(lastT);
+  }
+  size();
+  addEventListener("resize", size, { passive: true });
+  if (reduce) return;
+
+  const t0 = performance.now();
+  let raf = 0, last = 0;
+  function loop(ts) {
+    raf = requestAnimationFrame(loop);
+    if (ts - last < 33) return;
+    last = ts;
+    lastT = (ts - t0) / 1000;
+    draw(lastT);
+  }
+  raf = requestAnimationFrame(loop);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelAnimationFrame(raf);
+    else raf = requestAnimationFrame(loop);
+  });
+}
