@@ -518,3 +518,224 @@ body.home #homefit{transform-origin:top left}
 .brand{display:inline-flex;align-items:center;gap:10px}
 .brand .brand-anim{height:54px;width:auto;display:block;border-radius:0;object-fit:contain}
 @media (max-width:900px){ .brand .brand-anim{height:40px} }
+
+/* ============================================================
+   localchat theme — dark, hairline, quiet. Layout untouched.
+   ============================================================ */
+/* Inter Tight + JetBrains Mono are loaded from Google Fonts in each page head */
+
+:root{
+  --ink:#E6E6EC;
+  --graphite:#B7B7C4;
+  --ash:#8E8E9C;
+  --line:rgba(255,255,255,.09);
+  --wash:#040406;
+  --paper:#0b0b11;
+  --card:#0a0a0f;
+  --yellow:#FFCE00;
+  --yellow-deep:#FFD83D;
+  --yellow-pale:rgba(255,206,0,.12);
+  --r-xl:16px; --r-lg:14px; --r-md:12px; --r-sm:9px;
+  --shadow:none;
+  --shadow-soft:none;
+}
+body{
+  background:#040406;color:var(--ink);
+  font-family:'Inter Tight',system-ui,-apple-system,sans-serif;font-weight:300;
+  font-size:15px;line-height:1.7;letter-spacing:.002em;
+}
+/* the light: one soft pool rising from the bottom of the frame */
+body::before{
+  content:'';position:fixed;left:50%;bottom:-26vh;transform:translateX(-50%);
+  width:min(1500px,150vw);height:min(70vh,620px);pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 40% 92% at 50% 100%,
+    rgba(255,255,255,.20) 0%,rgba(255,255,255,.14) 14%,rgba(255,255,255,.085) 30%,
+    rgba(255,255,255,.04) 50%,rgba(255,255,255,.012) 70%,rgba(255,255,255,0) 88%);
+}
+.topbar,.page,#page,main,footer{position:relative;z-index:1}
+
+h1,h2,h3,h4{font-weight:400;letter-spacing:-.025em;color:#F2F2F7}
+h1{font-size:38px}
+h2{font-size:21px}
+h3{font-size:16.5px;font-weight:500}
+.eyebrow,.rail-title,.card-head .note,.crumb,.sub,.small,.mini-icon{letter-spacing:.02em}
+.eyebrow,.rail-title{
+  font-size:9.5px;letter-spacing:.18em;color:#5A5A68;font-weight:500;text-transform:uppercase;
+}
+.sub{color:#9A9AA8;font-size:14px}
+.crumb{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#5A5A68}
+.crumb a{color:#8E8E9C}
+
+/* top bar */
+.topbar{background:rgba(4,4,6,.82);backdrop-filter:blur(14px) saturate(140%);border-bottom:1px solid rgba(255,255,255,.07)}
+.brand{font-weight:400;font-size:17px;letter-spacing:.01em;color:#F4F4FA}
+.nav{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#6E6E7E;gap:24px}
+.nav a{border-bottom:1px solid transparent;color:#6E6E7E;padding:6px 0}
+.nav a:hover{color:#B9B9C6}
+.nav a.on{color:#F4F4FA;font-weight:500;border-bottom-color:rgba(255,255,255,.28)}
+.chip{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#B7B7C4;
+  font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;padding:7px 12px}
+.me{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#E6E6EC;font-weight:400}
+.hairline i{background:rgba(255,255,255,.5)}
+
+/* cards */
+.card{background:#0a0a0f;border:1px solid rgba(255,255,255,.09);box-shadow:none;border-radius:var(--r-xl)}
+.card:hover{border-color:rgba(255,255,255,.14)}
+.card.tight{background:#08080d}
+
+/* buttons */
+.btn{background:#F2F2F7;color:#08080c;border-radius:11px;font-weight:500;font-size:14px;letter-spacing:.01em;
+  box-shadow:0 0 30px rgba(255,255,255,.05)}
+.btn:hover{background:#fff;box-shadow:0 0 34px rgba(255,255,255,.12)}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.16);color:#E6E6EC}
+.btn.ghost:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.28)}
+.btn.quiet{background:rgba(255,255,255,.045);color:#B7B7C4;border:1px solid transparent}
+.btn.quiet:hover{background:rgba(255,255,255,.08);color:#E6E6EC}
+.btn[disabled]{background:rgba(255,255,255,.03);color:#4C4C5C}
+.btn.sm{padding:9px 15px;font-size:13px}
+
+/* progress */
+.bar{background:rgba(255,255,255,.11);height:5px}
+.bar i{background:#F2F2F7}
+.bar.grey i{background:#2A2A34}
+.ring{background:conic-gradient(#F2F2F7 var(--p,0%), rgba(255,255,255,.07) 0)}
+.ring::after{background:#0a0a0f}
+.ring span{font-weight:400;color:#E6E6EC}
+
+/* guide + copy */
+.guide .who{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#5A5A68;font-weight:500}
+.guide .say{color:#B7B7C4;font-weight:300}
+
+/* rows */
+.row,.lesson-row,.mod-card,.note-card,.stat,.test-strip,.tools-chips,.tool-chip{border-color:rgba(255,255,255,.09)}
+.row{border-top:1px solid rgba(255,255,255,.07)}
+.row .name{font-weight:400;color:#E6E6EC}
+.row .small,.row .num,.row .count{color:#6E6E7E}
+.row .chev{color:#43434F}
+a.row:hover{background:rgba(255,255,255,.035)}
+a.row:hover .name{text-decoration:none;color:#fff}
+.lesson-row{border-top:1px solid rgba(255,255,255,.07)}
+.lesson-row .n,.lesson-row .mins{color:#6E6E7E;font-family:'JetBrains Mono',monospace;font-size:11px}
+.lesson-row .t{font-weight:400;color:#E6E6EC}
+a.lesson-row:hover{background:rgba(255,255,255,.035)}
+a.lesson-row:hover .t{text-decoration:none;color:#fff}
+.lesson-row.done .t{color:#8E8E9C}
+.lesson-row.locked .t{color:#5A5A68}
+.tag{background:rgba(255,255,255,.06);color:#9A9AA8;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;padding:4px 9px;border-radius:6px}
+.tag.video{background:rgba(255,206,0,.14);color:#FFCE00}
+.state{background:transparent}
+.state.done{background:rgba(255,255,255,.1);color:#E6E6EC}
+.state.current{background:rgba(255,206,0,.16);color:#FFCE00}
+.state.locked{background:rgba(255,255,255,.04);color:#43434F}
+
+/* module + lesson surfaces */
+.test-strip{background:#0a0a0f;border:1px solid rgba(255,255,255,.09);box-shadow:none}
+.test-strip .trophy{background:rgba(255,255,255,.05);color:#B7B7C4}
+.test-strip p{color:#8E8E9C}
+.tool-chip{background:rgba(255,255,255,.05);color:#B7B7C4;border-radius:7px;font-weight:400}
+.prose{color:#C9C9D4;font-weight:300;font-size:16px}
+.prose h3,.prose h4{color:#F2F2F7}
+.prose strong{color:#F2F2F7;font-weight:500}
+.prose a{color:#FFCE00}
+.prose code,.prose pre{font-family:'JetBrains Mono',monospace;font-size:13px}
+.prose pre,.terminal{background:#06060a;border:1px solid rgba(255,255,255,.09);color:#C9C9D4;border-radius:12px}
+.prose code{background:rgba(255,255,255,.06);color:#E6E6EC;padding:1px 5px;border-radius:5px}
+.prose blockquote{border-left:2px solid rgba(255,255,255,.18);color:#9A9AA8}
+.draft-note{background:rgba(255,206,0,.08);border:1px solid rgba(255,206,0,.22);color:#D9C47A}
+.terminal-bar{background:#0b0b12;border-bottom:1px solid rgba(255,255,255,.08);color:#6E6E7E}
+.terminal-bar i{background:#2A2A34}
+.terminal-bar .name{color:#6E6E7E;font-family:'JetBrains Mono',monospace}
+.brief-chips .chip{background:rgba(255,255,255,.04)}
+.good{background:#08080d;border:1px solid rgba(255,255,255,.08)}
+.good .eyebrow{color:#5A5A68}
+.good p{color:#C9C9D4}
+
+/* inputs */
+input[type=text],input[type=email],input[type=password],textarea{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.13);color:#E6E6EC;
+  border-radius:10px;font-family:'Inter Tight',sans-serif;font-weight:300;
+}
+input::placeholder,textarea::placeholder{color:#5A5A68}
+input:focus,textarea:focus{outline:none;border-color:rgba(255,255,255,.3);box-shadow:0 0 0 3px rgba(255,255,255,.05)}
+textarea{background:rgba(255,255,255,.03)}
+
+/* stats + misc */
+.stat{background:#0a0a0f;border:1px solid rgba(255,255,255,.09);border-radius:14px}
+.stat .lab{font-size:9.5px;letter-spacing:.18em;color:#5A5A68;text-transform:uppercase}
+.stat .val{font-weight:400;color:#F2F2F7;letter-spacing:-.03em}
+.stat .sub{color:#6E6E7E;font-size:12px}
+.mini-icon{background:rgba(255,255,255,.05);color:#B7B7C4}
+.note-card{background:#0a0a0f;border:1px solid rgba(255,255,255,.09)}
+.note-card .h .t{color:#F2F2F7;font-weight:400}
+.note-card .h .m{color:#5A5A68;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.mod-card{background:#0a0a0f;border:1px solid rgba(255,255,255,.09)}
+.mod-card:hover{border-color:rgba(255,255,255,.16)}
+.mod-card .mn{color:#5A5A68;letter-spacing:.16em;font-size:9.5px;text-transform:uppercase}
+.mod-card .mt{color:#E6E6EC;font-weight:400}
+.mod-card .mm,.mod-card .fl{color:#6E6E7E}
+.phase-node .dot{background:#0a0a0f;border:1px solid rgba(255,255,255,.16);color:#8E8E9C}
+.phase-node.now .dot{background:#FFCE00;border-color:#FFCE00;color:#08080c;box-shadow:0 0 0 8px rgba(255,206,0,.12)}
+.phase-node.done .dot{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2);color:#E6E6EC}
+.phase-line::before{background:rgba(255,255,255,.1)}
+.phase-node .nm{color:#E6E6EC;font-weight:400}
+.phase-node .ms,.phase-node .here{color:#5A5A68}
+.video-poster-fallback{background:linear-gradient(150deg,#0a0a0f 0%,#101018 60%,rgba(255,206,0,.18) 160%);border:1px solid rgba(255,255,255,.09)}
+.video-tag{background:rgba(4,4,6,.8);border:1px solid rgba(255,255,255,.12);color:#B7B7C4}
+.subtitle{background:rgba(4,4,6,.86);color:#C9C9D4}
+.subtitle b{color:#FFCE00}
+.btn-row .btn{font-weight:500}
+.auth-card,.shell-card{background:#0a0a0f;border:1px solid rgba(255,255,255,.09)}
+.namecard{background:#0a0a0f;border:1px solid rgba(255,255,255,.1)}
+.namecard .note{color:#8E8E9C}
+select{background:rgba(255,255,255,.04);color:#E6E6EC;border:1px solid rgba(255,255,255,.13);border-radius:9px}
+.toast{background:#111118;color:#F2F2F7;border:1px solid rgba(255,255,255,.14)}
+.kbd{color:#2E2E3A}
+footer,.site-foot{color:#43434F;border-top:1px solid rgba(255,255,255,.06)}
+
+/* --- localchat theme, part 2: remaining light surfaces --- */
+.checkpoint,.video-shell,.transcript,.q-card,.cert,.opt,.stat,.note-card,.test-strip,.test-wrap .card{
+  background:#0a0a0f;border:1px solid rgba(255,255,255,.09);box-shadow:none;
+}
+.checkpoint .txt p,.result p,.brief .txt{color:#9A9AA8}
+.video-frame{background:#06060a;border:1px solid rgba(255,255,255,.08)}
+.video-tag{background:rgba(10,10,15,.9);border:1px solid rgba(255,255,255,.12);color:#B7B7C4}
+.subtitle{background:rgba(10,10,15,.92);color:#C9C9D4}
+.opt{color:#D7D7E2;border-color:rgba(255,255,255,.1)}
+.opt:hover{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.03)}
+.opt .k{background:rgba(255,255,255,.06);color:#B7B7C4}
+.opt.sel{border-color:rgba(255,255,255,.4)}
+.opt.sel .k{background:#F2F2F7;color:#08080c}
+.opt.right{border-color:rgba(120,220,170,.55)}
+.opt.right .k{background:rgba(120,220,170,.9);color:#04120b}
+.opt.wrong{border-color:rgba(240,120,120,.55)}
+.opt.wrong .k{background:rgba(240,120,120,.9);color:#170606}
+.result .score{color:#F2F2F7;font-weight:400}
+.result .verdict{color:#F2F2F7;font-weight:500}
+.steps .k{background:rgba(255,255,255,.06);color:#B7B7C4}
+.pill-state{background:rgba(255,255,255,.05);color:#9A9AA8}
+.mod-card.done{background:#0d0d13}
+.namerow input{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.13);color:#E6E6EC}
+.brief{color:#B7B7C4}
+.good .eyebrow{color:#5A5A68}
+.test-wrap .card{background:#0a0a0f}
+.result .pct,.result small{color:#8E8E9C}
+.cert .tr{background:rgba(255,255,255,.05);color:#B7B7C4}
+.empty{color:#6E6E7E}
+.toast{background:#101018;border:1px solid rgba(255,255,255,.14);color:#F2F2F7}
+.ring-side .lab{color:#5A5A68;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase}
+.video-el{background:#06060a}
+
+.card,.btn,.chip,.row,.lesson-row,.opt{transition:border-color .18s ease,background .18s ease,color .18s ease,box-shadow .2s ease}
+.page-head h1{letter-spacing:-.03em}
+
+/* --- reset confirmation modal --- */
+.modal-scrim{position:fixed;inset:0;z-index:80;background:rgba(2,2,4,.72);backdrop-filter:blur(6px);
+  display:grid;place-items:center;padding:24px;animation:fadein .16s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.modal{width:min(440px,100%);background:#0b0b12;border:1px solid rgba(255,255,255,.12);border-radius:18px;
+  padding:26px 26px 22px;box-shadow:0 40px 120px rgba(0,0,0,.8),0 0 60px rgba(255,255,255,.04)}
+.modal h3{margin:0 0 8px;font-size:19px;font-weight:500;color:#F5F5FA;letter-spacing:-.02em}
+.modal p{margin:0 0 20px;color:#9A9AA8;font-size:14px;line-height:1.6}
+.modal-row{display:flex;gap:10px;justify-content:flex-end}
+.btn.danger{background:rgba(255,120,120,.14);border:1px solid rgba(255,120,120,.4);color:#FFB4B4}
+.btn.danger:hover{background:rgba(255,120,120,.22);border-color:rgba(255,120,120,.6)}
