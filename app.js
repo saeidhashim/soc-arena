@@ -76,6 +76,32 @@ const phaseMods = (id) => COURSE.modules.filter(m => m.phase === id);
 
 const lkey = (m, i) => m.id + ":" + i;
 const isDone = (m, i) => !!S.lessons[lkey(m, i)];
+/* real reading time: measured from the lesson text, not a hand-set label */
+function wordsIn(b) {
+  let n = 0;
+  const walk = (x) => {
+    if (x == null) return;
+    if (typeof x === "string") { n += x.trim().split(/\s+/).filter(Boolean).length; return; }
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    if (typeof x === "object") Object.values(x).forEach(walk);
+  };
+  walk(b);
+  return n;
+}
+function lmin(l) {
+  if (!l || l.kind === "Video") return l ? l.min : 0;
+  const w = wordsIn(l.body);
+  // measured reading time at 200 words a minute, never under 2 minutes
+  return w ? Math.max(2, Math.round(w / 200)) : l.min;
+}
+function hoursLabel(mins) {
+  const h = mins / 60;
+  const v = h < 3 ? Math.max(1, Math.round(h * 2) / 2) : Math.round(h);
+  return v + (v === 1 ? " hour" : " hours");
+}
+function modMins(m) {
+  return m.lessons.reduce((a, l) => a + lmin(l), 0) + (m.practical ? m.practical.min : 0);
+}
 const doneCount = (m) => m.lessons.reduce((a, _, i) => a + (isDone(m, i) ? 1 : 0), 0);
 const modPct = (m) => m.lessons.length ? Math.round(doneCount(m) / m.lessons.length * 100) : 0;
 const testPassed = (m) => S.tests[m.id] != null && S.tests[m.id] >= m.test.pass;
@@ -353,15 +379,23 @@ function modulePage() {
   const pct = modPct(m);
   const page = $("#page");
   const testReady = testOpen(m);
+  const mv = COURSE.videos.find(v => v.module === m.num && v.file);
 
   page.innerHTML = `
     <div class="crumb"><a href="index.html">Learn</a> / Phase ${m.phase} · ${esc(phase(m.phase).name)}</div>
     <div class="page-head">
       <div style="flex:1">
         <h1 class="sm">Module ${m.num} · ${esc(m.title)}</h1>
-        <p class="sub">${doneCount(m)} of ${m.lessons.length} lessons · about ${m.hours} hours</p>
+        <p class="sub">${doneCount(m)} of ${m.lessons.length} lessons · about ${hoursLabel(modMins(m))}</p>
       </div>
     </div>
+
+    ${mv ? `<div class="module-video">
+      <video class="video-el" controls playsinline preload="metadata">
+        <source src="${mv.file}" type="video/mp4">
+      </video>
+      <div class="mv-meta">${esc(mv.title)} · ${mv.min} min</div>
+    </div>` : ""}
 
     <div class="split">
       <div class="stack">
@@ -376,21 +410,12 @@ function modulePage() {
               const tagCls = l.kind === "Video" ? "tag video" : "tag";
               const inner = `<span class="n">${String(i + 1).padStart(2, "0")}</span>
                 <span class="t">${esc(l.t)}</span>
-                <span class="mins">${l.min} min</span>${state}`;
+                <span class="mins">${lmin(l)} min</span>${state}`;
               return unlocked ? `<a class="lesson-row ${cls}" href="${lessonUrl(m, i)}">${inner}</a>`
                               : `<div class="lesson-row ${cls}">${inner}</div>`;
             }).join("")}
           </div>
         </div>
-
-        ${COURSE.videos.filter(v => v.module === m.num).length ? `<div class="card">
-          <div class="card-head"><h2>Video</h2><span class="note">${COURSE.videos.filter(v => v.module === m.num).length} video${COURSE.videos.filter(v => v.module === m.num).length > 1 ? "s" : ""}</span></div>
-          <div class="lessons">
-            ${COURSE.videos.filter(v => v.module === m.num).map(v => `<a class="lesson-row" href="video.html?m=${m.slug}&v=${v.id}">
-              <span class="n">▶</span><span class="t">${esc(v.title)} <span class="tag video">Video</span></span>
-              <span class="mins">${v.min} min</span><span class="state current">▸</span></a>`).join("")}
-          </div>
-        </div>` : ""}
 
         <div class="test-strip">
           <div>
@@ -479,7 +504,7 @@ function lessonPage() {
       <div>
         <div class="crumb"><a href="${modUrl(m)}">Module ${m.num} · ${esc(m.title)}</a> / Lesson ${i + 1} of ${m.lessons.length}</div>
         <h1 class="sm" style="margin-bottom:8px">${esc(l.t)}</h1>
-        <p class="sub" style="margin-bottom:28px">${l.min} min ${l.kind.toLowerCase()}${done ? " · done" : ""}</p>
+        <p class="sub" style="margin-bottom:28px">${lmin(l)} min ${l.kind.toLowerCase()}${done ? " · done" : ""}</p>
 
         <div class="prose">
           ${l.body ? renderBlocks(l.body) : `<div class="draft-note">This lesson is still being written. The outline is below, and the full text lands here as the course fills in.</div>
@@ -512,7 +537,7 @@ function lessonPage() {
           <div class="next-card">
             <div class="n">Coming next</div>
             ${next
-              ? `<div class="t">Lesson ${i + 2} · ${esc(next.t)}</div><div class="m">${next.min} min · ${esc(next.kind)}</div>`
+              ? `<div class="t">Lesson ${i + 2} · ${esc(next.t)}</div><div class="m">${lmin(next)} min · ${esc(next.kind)}</div>`
               : nextMod
                 ? `<div class="t">Module ${nextMod.num} · ${esc(nextMod.title)}</div><div class="m">End of this module</div>`
                 : `<div class="t">End of the course</div><div class="m">The certificate is next</div>`}
@@ -533,6 +558,13 @@ function saveNote(k) {
 
 /* ---------------- video ---------------- */
 function videoPage() {
+  // videos live inside the module page now; old links land there
+  const vm = getMod(params.get("m")) || currentModule();
+  location.replace(modUrl(vm));
+  return;
+}
+
+function videoPageLegacy() {
   mount("learn");
   const id = params.get("v");
   const picked = COURSE.videos.find(x => x.id === id);
@@ -791,7 +823,7 @@ function progressPage() {
   mount("progress");
   const page = $("#page");
   const passed = coreMods().filter(testPassed).length;
-  const hoursDone = coreMods().reduce((a, m) => a + (m.hours * modPct(m) / 100), 0);
+  const hoursDone = coreMods().reduce((a, m) => a + (modMins(m) * modPct(m) / 100 / 60), 0);
   page.innerHTML = `
     ${backHome}
     <div class="page-head"><div style="flex:1">
@@ -803,7 +835,7 @@ function progressPage() {
       <div class="stat"><div class="lab">Lessons done</div><div class="val">${totalDone()}</div><div class="sub">of ${totalLessons()}</div></div>
       <div class="stat"><div class="lab">Modules passed</div><div class="val">${passed}</div><div class="sub">of ${coreMods().length}</div></div>
       <div class="stat"><div class="lab">Practicals submitted</div><div class="val">${coreMods().filter(m => practicalDone(m.practical)).length}</div><div class="sub">of ${coreMods().length}</div></div>
-      <div class="stat"><div class="lab">Hours in</div><div class="val">${Math.round(hoursDone)}</div><div class="sub">of 202 guided</div></div>
+      <div class="stat"><div class="lab">Hours in</div><div class="val">${Math.round(hoursDone)}</div><div class="sub">of ${Math.round(coreMods().reduce((a, m) => a + modMins(m), 0) / 60)} guided</div></div>
     </div>
 
     <div class="card">

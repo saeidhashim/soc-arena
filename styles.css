@@ -831,3 +831,8 @@ footer,.site-foot{color:#43434F;border-top:1px solid rgba(255,255,255,.06)}
 /* back to home from top-level screens */
 .backlink{display:inline-block;margin:0 0 16px;font-size:13px;letter-spacing:.01em;color:var(--ash);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:2px}
 .backlink:hover{color:#F4F4FA;border-bottom-color:rgba(255,255,255,.35)}
+
+/* module video, inline with the lessons */
+.module-video{margin:4px 0 24px;max-width:860px}
+.module-video .video-el{width:100%;aspect-ratio:16/9;display:block;border-radius:12px;border:1px solid var(--line);background:#000;object-fit:cover}
+.mv-meta{margin-top:9px;font-size:13px;color:var(--ash)}
