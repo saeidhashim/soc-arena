@@ -188,12 +188,45 @@ window.COURSE = {
       blurb: "auth.log, journald and auditd, plus the log lines for brute force, privilege escalation and persistence.",
       soccer: "The Linux module is mostly reading. The practical is where it sticks.",
       lessons: [
-        L("Users, sudo and permissions", "Reading", 12, [{ p: "Who can do what, and where that is written down. Most Linux alerts are a permission question." }]),
-        L("auth.log, syslog and journald", "Reading", 11, [{ p: "Three places logs land, and why the same event can appear in two of them." }]),
-        L("auditd rules that earn their keep", "Reading", 10, [{ p: "Audit the things that matter: privilege changes, key files, exec of shells by web users." }]),
-        L("Why bash history lies", "Reading", 8, [{ p: "History is per-shell, editable, and often disabled by the attacker. It is a hint, not evidence." }]),
-        L("Reading a brute force in the logs", "Practice", 14, [{ p: "Failed passwords, then a success, then a sudo. Three lines that tell a story." }]),
-        L("Persistence: cron, systemd, keys", "Reading", 10, [{ p: "The four places an attacker leaves a hook, and the log line each one produces." }])
+        L("Where Linux writes things down", "Reading", 11, [
+          { p: "A Linux box writes to three places, and knowing which one holds the answer is most of the skill. <strong>auth.log</strong> (or secure on Red Hat family) holds authentication: logins, sudo, sshd, cron sessions. <strong>syslog</strong> holds the general chatter: services starting, kernel messages, mail. <strong>journald</strong> holds everything systemd touches, in binary, queried with journalctl." },
+          { p: "The same event can appear in two of them. A failed SSH login shows in auth.log as an sshd line and in journald under the ssh service. That is not duplication for its own sake: auth.log is the human-readable trail, journald keeps the metadata, including which unit produced the line." },
+          { code: "# the three places, in order of usefulness for triage\n/var/log/auth.log        # who got in, who tried, who used sudo\n/var/log/syslog          # services, kernel, everything else\njournalctl -u ssh        # the same auth events, with unit context\njournalctl --since \"1 hour ago\" -p err   # only errors, last hour" },
+          { callout: { eyebrow: "The one thing to remember", p: "auth.log answers 'who got in'. journald answers 'what was running when it happened'. You usually need both." } },
+          { p: "Rotation matters. logrotate renames auth.log to auth.log.1 and starts a fresh file, so an event from yesterday is in auth.log.1 and a search of auth.log alone will look like nothing happened. Check the rotation before you conclude a log is empty." }
+        ]),
+        L("Users, sudo and permissions", "Reading", 12, [
+          { p: "Every Linux alert is a permissions question underneath. Who is this account, what can it do, and did it do something it should not be able to." },
+          { ul: ["<strong>/etc/passwd</strong> lists accounts, their UID and their shell. A UID of 0 is root, whatever the name says.", "<strong>/etc/shadow</strong> holds password hashes and is readable only by root.", "<strong>/etc/sudoers</strong> and <strong>/etc/sudoers.d/</strong> decide who may run what as whom.", "<strong>SUID bits</strong> let a normal user run a binary as its owner. A new SUID binary in a writable directory is a red flag."] },
+          { p: "When you triage, the useful question is not 'is this user suspicious' but 'did this user gain a capability they did not have yesterday'. A new account in /etc/passwd with UID 0 is the loudest version of that." },
+          { code: "# the three commands that answer most of it\nawk -F: '$3==0 {print $1}' /etc/passwd     # every root-equivalent account\ngrep -v nologin /etc/passwd | grep -v false   # accounts that can log in\nsudo -l -U saeid                            # what one user may run" },
+          { callout: { eyebrow: "Triage habit", p: "Read the sudo line, not just the command. `saeid : TTY=pts/0 ; COMMAND=/bin/bash` tells you a human got an interactive root shell, which is a different alert from a scripted `COMMAND=/usr/bin/apt`." } }
+        ]),
+        L("auditd rules that earn their keep", "Reading", 11, [
+          { p: "auth.log tells you someone authenticated. auditd tells you what the kernel saw them do: file opens, execs, permission changes, syscalls. It is the difference between 'root logged in' and 'root read /etc/shadow and then executed curl'." },
+          { p: "You do not audit everything. You audit the small set of things where the answer must exist later: privilege changes, executions of shells by service accounts, writes to key files, and the loading of kernel modules." },
+          { code: "# /etc/audit/rules.d/soc.rules — four rules that cover most L1 questions\n-w /etc/passwd -p wa -k identity          # any write to the account file\n-w /etc/sudoers -p wa -k privilege        # any change to sudo rights\n-a always,exit -F arch=b64 -S execve -F euid=0 -k root_exec   # everything root runs\n-w /etc/ssh/sshd_config -p wa -k ssh_config" },
+          { p: "Then ausearch reads it back. <em>-k</em> is the key you assigned, so <code>ausearch -k identity</code> returns every write to /etc/passwd with the user, the time and the process. That is a finding you can put in a ticket." },
+          { callout: { eyebrow: "Cost", p: "auditd is cheap until it is not. Auditing every execve on a busy server will fill the disk and slow it down. Start with the four keys above and add only when a question has no other source." } }
+        ]),
+        L("Why bash history lies", "Reading", 8, [
+          { p: "~/.bash_history feels like a confession and is actually a hint. It is per-shell, written on exit, and trivially edited. Attackers run <code>unset HISTFILE</code> or <code>export HISTSIZE=0</code> and the file simply stops growing." },
+          { ul: ["History is written when the shell exits, so a killed shell writes nothing.", "Two shells open at once overwrite each other's lines.", "The file is owned by the user, so the user can rewrite it.", "Commands run through a script or a non-interactive shell are often never recorded."] },
+          { p: "Use history to build a hypothesis, then confirm it against auditd, process accounting, or the network. A gap in history where a shell was definitely open is itself evidence." }
+        ]),
+        L("A brute force, in three log lines", "Reading", 12, [
+          { p: "This is the shape of the most common Linux alert you will ever triage. Five failed passwords, then a success, then a sudo. Read it as one story, not three events." },
+          { code: "Jan  1 10:02:11 ubuntu sshd[1042]: Failed password for invalid user admin from 192.168.56.20 port 44210 ssh2\nJan  1 10:02:19 ubuntu sshd[1042]: Accepted password for saeid from 192.168.56.20 port 44218 ssh2\nJan  1 10:02:31 ubuntu sudo:    saeid : TTY=pts/0 ; PWD=/home/saeid ; USER=root ; COMMAND=/bin/bash" },
+          { p: "Three questions decide the verdict. Did the failures and the success come from the same address? Was the successful account one that exists and should be logging in from there? Did the sudo happen within seconds of the login, which suggests the attacker already knew the password?" },
+          { callout: { eyebrow: "The pattern that matters", p: "Failures followed by a success from the same source is a compromise, not noise. The escalation that follows tells you how far it got." } },
+          { p: "The 'invalid user' line is also information: it means the attacker guessed an account name that does not exist. A run of invalid users followed by a valid one means the account list was being enumerated before the password attack started." }
+        ]),
+        L("Persistence: cron, systemd, keys", "Reading", 11, [
+          { p: "Once an attacker is in, they want to stay. On Linux there are four places they almost always use, and each leaves a different fingerprint." },
+          { ul: ["<strong>cron</strong>: a line in /var/spool/cron/crontabs/<user> or /etc/cron.d. Look for base64, curl piping to bash, or an interval of every minute.", "<strong>systemd</strong>: a unit in /etc/systemd/system that runs a script at boot. Look for units created around the intrusion time with no package behind them.", "<strong>authorized_keys</strong>: a new public key in ~/.ssh, which gives access without a password and survives password resets.", "<strong>shell profiles</strong>: a line added to ~/.bashrc or /etc/profile.d that runs on every login."] },
+          { code: "# the fast sweep after any suspected compromise\ncrontab -l -u root; ls -la /etc/cron.d /var/spool/cron/crontabs\nsystemctl list-unit-files --state=enabled | tail -20\nfind /home -name authorized_keys -newermt \"-7 days\" -exec ls -l {} \\;\ngrep -rn \"curl\\|wget\\|base64\" /etc/profile.d ~/.bashrc 2>/dev/null" },
+          { callout: { eyebrow: "For the report", p: "Persistence is what makes an incident a report rather than an alert. Note what was planted, where, and how you removed it, and keep the file contents as evidence." } }
+        ])
       ],
       practical: {
         slug: "linux-logs", title: "Break into your own Ubuntu box", min: 75, xp: 200,
@@ -204,11 +237,25 @@ window.COURSE = {
           { t: "Plant a cron job and a unit", s: "Two persistence hooks" },
           { t: "Read it back with ausearch", s: "And journalctl" }
         ],
-        terminal: "$ sudo tail -f /var/log/auth.log\nJan  1 10:02:11 ubuntu sshd[1042]: Failed password for invalid user admin from 192.168.56.20\nJan  1 10:02:19 ubuntu sshd[1042]: Accepted password for saeid from 192.168.56.20\nJan  1 10:02:31 ubuntu sudo:    saeid : TTY=pts/0 ; COMMAND=/bin/bash",
+        terminal: "$ sudo tail -f /var/log/auth.log\nJan  1 10:02:11 ubuntu sshd[1042]: Failed password for invalid user admin from 192.168.56.20\nJan  1 10:02:19 ubuntu sshd[1042]: Accepted password for saeid from 192.168.56.20\nJan  1 10:02:31 ubuntu sudo:    saeid : TTY=pts/0 ; COMMAND=/bin/bash\n\n$ sudo ausearch -k identity --start today | tail -5\ntype=SYSCALL msg=audit(1767258141.211:88): arch=c000003e syscall=257 success=yes \\\n  exe=\"/usr/sbin/useradd\" key=\"identity\"",
         good: "A journalctl excerpt showing the failed logins, the success, the sudo, and both persistence hooks with timestamps.",
         hint: "ausearch needs the audit rules loaded first. If ausearch returns nothing, check auditctl -l before you assume the rule failed."
       },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Logs", q: "Where do you look first for a failed SSH login?", opts: ["/var/log/syslog only", "/var/log/auth.log", "dmesg", "/var/log/kern.log"], a: 1, why: "auth.log holds authentication events: sshd, sudo, cron sessions. syslog also carries some of it, but auth.log is the dedicated trail." },
+          { cat: "Logs", q: "An event from yesterday is missing from auth.log. Most likely reason?", opts: ["It was deleted by an attacker", "logrotate moved it to auth.log.1", "journald dropped it", "auth.log only keeps a day"], a: 1, why: "Rotation renames the file. Check auth.log.1 and the rotated set before concluding anything was deleted." },
+          { cat: "Users", q: "Which command lists every account with root privileges by UID?", opts: ["cat /etc/shadow", "awk -F: '$3==0 {print $1}' /etc/passwd", "whoami", "lastlog"], a: 1, why: "UID 0 is root regardless of the account name. That awk is the fastest way to spot a hidden root-equivalent account." },
+          { cat: "Users", q: "A new account appears with UID 0 and a valid shell. What is it?", opts: ["Normal service account", "A backdoor that gives root access", "A misconfiguration with no security impact", "A package install artefact"], a: 1, why: "UID 0 plus a login shell means anyone who authenticates as that name is root." },
+          { cat: "auditd", q: "What does the -k flag do in an audit rule?", opts: ["Encrypts the rule", "Tags matching events with a key you can search with ausearch", "Kills the process", "Sets the rule priority"], a: 1, why: "-k gives the rule a searchable key. ausearch -k <key> returns every event that rule matched." },
+          { cat: "auditd", q: "Why not audit every execve on a busy server?", opts: ["It is not supported", "Volume and disk cost, and it slows the host", "It breaks sudo", "It cannot be searched"], a: 1, why: "auditd is cheap until volume turns it expensive. Audit the behaviours that answer real questions." },
+          { cat: "History", q: "A shell shows no commands in ~/.bash_history. What does that prove?", opts: ["The attacker ran nothing", "Only that history is unreliable, confirm with auditd or process data", "The user was not logged in", "The file was deleted"], a: 1, why: "History is per-shell, written on exit, and easy to suppress. Absence is a hint, not evidence." },
+          { cat: "Triage", q: "Five failed logins followed by a success from the same IP means what?", opts: ["Normal user error", "Likely compromise, treat it as an incident until disproven", "A scanner only", "Nothing, failures reset the count"], a: 1, why: "Failures then a success from one source is the brute-force pattern that succeeded. Escalate and check what happened next." },
+          { cat: "Triage", q: "Which sudo line is more concerning?", opts: ["COMMAND=/usr/bin/apt update", "COMMAND=/bin/bash", "COMMAND=/usr/bin/systemctl status nginx", "COMMAND=/usr/bin/ls"], a: 1, why: "An interactive root shell hands over full control. The others are single, scoped commands." },
+          { cat: "Persistence", q: "Which of these gives an attacker password-less access that survives a password reset?", opts: ["A cron job", "A public key in ~/.ssh/authorized_keys", "A systemd unit", "A line in .bashrc"], a: 1, why: "Keys are independent of passwords. A reset does not remove them, which is why they are checked after every suspected compromise." }
+        ]
+      }
     },
 
     {

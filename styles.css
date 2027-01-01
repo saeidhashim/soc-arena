@@ -227,7 +227,7 @@ a.lesson-row:hover .t{text-decoration:underline;text-decoration-thickness:1.5px;
 .code{
   background:#16161A;color:#E9E9EE;border-radius:var(--r-lg);padding:20px 22px;margin:0 0 24px;
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.85;
-  overflow-x:auto;white-space:pre;
+  overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;
 }
 .code .dim{color:#8E8E99}
 .checkpoint{
