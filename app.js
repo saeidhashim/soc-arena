@@ -695,7 +695,7 @@ function drawResult() {
       
       <div class="score">${pct}%</div>
       <div class="verdict">${pass ? "That's a pass." : "Not yet."}</div>
-      <p>${right} of ${m.test.questions.length} correct. ${pass ? "Module " + (m.num + 1) + " is open." : "You need " + m.test.pass + "% to pass. Read the answers below, then take it again."}</p>
+      <p>${right} of ${m.test.questions.length} correct. ${pass ? (getModByNum(m.num + 1) ? "Module " + (m.num + 1) + " is open." : "That is the last test in the course.") : "You need " + m.test.pass + "% to pass. Read the answers below, then take it again."}</p>
       <div class="btn-row" style="justify-content:center"><a class="btn" href="${modUrl(m)}">Back to the module</a><button class="btn ghost" onclick="App.retake()">Take it again</button></div>
     </div>
   </div>
@@ -782,6 +782,7 @@ function defaultTerminal(m) {
 function submitPractical(slug) {
   const box = $("#answer");
   const answer = box ? box.value.trim() : "";
+  if (answer.length < 8) { toast("Add a line or two before you submit."); return; }
   const m = coreMods().find(x => x.practical.slug === slug);
   const first = !S.practicals[slug];
   S.practicals[slug] = { answer, at: Date.now() };
