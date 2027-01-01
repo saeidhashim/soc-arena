@@ -1107,19 +1107,65 @@ window.COURSE = {
       title: "Incident response process and evidence",
       blurb: "NIST 800-61 in practice, order of volatility, and a full report written from your M13 timeline.",
       soccer: "This is where the paperwork gets you trusted. It is also the easiest part to do well.",
-      draft: true,
       lessons: [
-        L("NIST 800-61 in practice", "Reading", 12, null),
-        L("Severity and escalation", "Reading", 10, null),
-        L("Order of volatility", "Reading", 10, null),
-        L("Hashing and chain of custody", "Reading", 11, null),
-        L("Evidence types", "Reading", 10, null),
-        L("What an L1 may and may not do", "Reading", 9, null),
-        L("Tabletop a ransomware scenario", "Practice", 25, null),
-        L("Write the report", "Practice", 25, null)
+        L("NIST 800-61 in practice", "Reading", 12, [
+          { p: "Four phases: preparation, detection and analysis, containment eradication and recovery, post-incident activity. It reads like bureaucracy until you are in an incident and need to know what to do next." },
+          { ul: ["<strong>Preparation</strong>: the lab, the snapshots, the contact list, the playbooks. Boring until it is 2am.", "<strong>Detection and analysis</strong>: what you have been doing since M1. Confirm, scope, decide.", "<strong>Containment, eradication, recovery</strong>: stop the spread, remove the cause, restore service, in that order.", "<strong>Post-incident</strong>: what happened, what would have caught it sooner, what to change."] },
+          { p: "The phase people skip is post-incident, which is exactly the phase that stops the next one. A one-page write-up with two concrete changes beats a perfect timeline nobody reads." },
+          { callout: { eyebrow: "The one thing to remember", p: "Containment before eradication. Stop the bleeding before you go looking for the knife." } }
+        ]),
+        L("Severity and escalation", "Reading", 10, [
+          { p: "Severity decides who gets woken up. The matrix is usually: impact times confidence. A confirmed compromise of a domain controller is critical; a single failed phish with no click is low." },
+          { ul: ["<strong>Critical</strong>: domain admin compromise, ransomware execution, data leaving in volume.", "<strong>High</strong>: confirmed malware execution, credential dumping, lateral movement.", "<strong>Medium</strong>: suspicious activity with no confirmation, single host, contained.", "<strong>Low</strong>: policy violation, failed attempt, scanner noise."] },
+          { p: "Escalation is not a failure. Escalating early with a clear note costs your lead two minutes; escalating late costs the organisation a day." }
+        ]),
+        L("Order of volatility", "Reading", 10, [
+          { p: "Evidence disappears in a predictable order, so you collect in that order. Registers and memory go first, then network state, then running processes, then disk, then backups and logs held elsewhere." },
+          { code: "# most volatile first\n1. CPU registers, cache\n2. memory (RAM)\n3. network connections, ARP cache\n4. running processes\n5. disk\n6. remote logs and backups" },
+          { p: "For an L1 the practical consequence: do not reboot. A reboot destroys memory and half your evidence, and it is the first thing an inexperienced responder does to 'fix' a machine." }
+        ]),
+        L("Hashing and chain of custody", "Reading", 11, [
+          { p: "A hash proves the evidence you have now is the evidence you collected then. Chain of custody proves nobody else touched it in between. Together they are what make a finding defensible." },
+          { code: "# hash on collection\nsha256sum evidence.E01 > evidence.E01.sha256\n\n# the custody sheet: one row per handoff\nitem | hash | collected by | date | from | to | reason" },
+          { p: "If the hash does not match, the evidence is worthless in a formal process. If the custody sheet has a gap, it is arguable. Both are cheap to do properly and impossible to reconstruct later." }
+        ]),
+        L("Evidence types", "Reading", 10, [
+          { p: "Three categories, and knowing which you have changes what you can claim." },
+          { ul: ["<strong>Best evidence</strong>: the original, unaltered artefact. The disk image, the original log file.", "<strong>Corroborative</strong>: independent evidence that supports the same conclusion. Two log sources showing the same event.", "<strong>Indirect</strong>: evidence that supports an inference but not the fact. A user saying they did not click, when the log says the document opened."] },
+          { p: "A report built only on indirect evidence is a hypothesis. Say so." }
+        ]),
+        L("What an L1 may and may not do", "Reading", 9, [
+          { p: "Your authority is bounded, and knowing the boundary protects you. An L1 typically may: triage, gather evidence read-only, isolate a host under the playbook, escalate." },
+          { p: "An L1 typically may not: delete files on a victim host, reimage without authorisation, contact the attacker, or promise a client anything about scope. Those are decisions above your pay grade, and doing them without authority turns an incident into a liability." },
+          { callout: { eyebrow: "The safe default", p: "Collect, document, escalate. When in doubt, ask before you change anything on the host." } }
+        ]),
+        L("Tabletop a ransomware scenario", "Practice", 25, [
+          { p: "Walk a ransomware scenario on paper: a file server starts renaming files, the backup share is reachable, and the user who reported it is on the same subnet." },
+          { p: "Write down, in order: what you check first, who you tell, what you isolate, what you do not touch, and what the recovery path is. Then compare it with the playbook." },
+          { p: "The point is not the answer, it is discovering which question you cannot answer at 3am." }
+        ]),
+        L("Write the report", "Practice", 25, [
+          { p: "Take your M13 timeline and write a full incident report: summary, timeline, evidence, root cause, containment recommendation, lessons." },
+          { p: "Two pages maximum. Every claim traceable to a log line or a hash, and every gap stated as a gap." },
+          { p: "This is portfolio artefact four, and it is the one hiring managers actually read." }
+        ])
       ],
       practical: { slug: "ir-report", title: "The full incident report", min: 90, xp: 240, brief: "Tabletop a ransomware scenario, then write a full incident report from the M13 timeline with a chain-of-custody sheet and hashed evidence.", steps: [{ t: "Run the tabletop", s: "30 minutes, timed" }, { t: "Assemble the timeline", s: "From M13" }, { t: "Hash the evidence", s: "And record custody" }, { t: "Write the report", s: "Findings and containment" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Process", q: "What is the correct order of the response phases?", opts: ["Eradicate, contain, detect", "Prepare, detect and analyse, contain/eradicate/recover, post-incident", "Detect, report, close", "Contain, detect, recover"], a: 1, why: "NIST 800-61. Containment comes before eradication so the spread stops first." },
+          { cat: "Process", q: "Why is post-incident activity the most valuable phase?", opts: ["It is the shortest", "It is where you decide what would have caught it sooner", "It closes the ticket", "It is required by law"], a: 1, why: "It is the only phase that changes the next incident." },
+          { cat: "Severity", q: "Which is the clearest critical severity?", opts: ["One failed phish attempt", "Domain admin compromise", "A scanner hitting the web server", "A user sharing a password with a colleague"], a: 1, why: "Domain admin means the whole estate is in scope." },
+          { cat: "Volatility", q: "Which evidence is most volatile?", opts: ["Disk contents", "Memory contents", "Backup tapes", "Remote logs"], a: 1, why: "Memory goes first. A reboot destroys it, which is why you never reboot a suspect host." },
+          { cat: "Volatility", q: "Why should an L1 not reboot a suspected host?", opts: ["It takes too long", "It destroys memory-resident evidence", "It voids the warranty", "It changes the IP"], a: 1, why: "RAM holds the process, network and credential evidence you cannot recover later." },
+          { cat: "Evidence", q: "What does a hash of an evidence file prove?", opts: ["The evidence is relevant", "The file is unchanged since collection", "The file is authentic in court", "The attacker is identified"], a: 1, why: "Integrity, not relevance. Chain of custody covers who handled it." },
+          { cat: "Evidence", q: "What does a chain-of-custody sheet record?", opts: ["The malware family", "Every handoff of the evidence: who, when, why", "The severity", "The timeline"], a: 1, why: "It proves nobody had an opportunity to alter the evidence." },
+          { cat: "Evidence", q: "Two independent log sources showing the same event is what kind of evidence?", opts: ["Best", "Corroborative", "Indirect", "Circumstantial"], a: 1, why: "Corroborative evidence supports the same conclusion from another angle." },
+          { cat: "Authority", q: "Which action is outside an L1's authority?", opts: ["Isolating a host per the playbook", "Reimaging a victim machine without authorisation", "Writing a triage note", "Escalating to L2"], a: 1, why: "Destructive action on a host needs authority above L1. Doing it anyway creates liability." },
+          { cat: "Reports", q: "What must every claim in an incident report have?", opts: ["A severity score", "A traceable source: a log line or a hash", "A named attacker", "An estimate"], a: 1, why: "Untraceable claims turn a report into an opinion." }
+        ]
+      }
     },
 
     {
@@ -1127,17 +1173,52 @@ window.COURSE = {
       title: "Threat intelligence in triage",
       blurb: "VirusTotal, AbuseIPDB, URLhaus, OTX. Enrich ten indicators and write the decision table.",
       soccer: "Attribution is not your job at L1. Enrichment is.",
-      draft: true,
       lessons: [
-        L("Indicator vs behaviour", "Reading", 10, null),
-        L("Tactical vs strategic intelligence", "Reading", 9, null),
-        L("The enrichment workflow", "Reading", 11, null),
-        L("Confidence and false flags", "Reading", 10, null),
-        L("Why attribution is not your job", "Reading", 8, null),
-        L("Enrich ten indicators", "Practice", 18, null)
+        L("Indicator vs behaviour", "Reading", 10, [
+          { p: "An indicator is a fact about one instance: this IP, this hash, this domain. A behaviour is a pattern that survives the instance changing. Indicators expire in days; behaviour lasts until the attacker changes how they work." },
+          { p: "Triage needs both. The indicator tells you whether this exact thing is known bad. The behaviour tells you whether it is bad even though nobody has seen it before." },
+          { callout: { eyebrow: "The one thing to remember", p: "An indicator with no hits is not clean, it is unknown. Say unknown." } }
+        ]),
+        L("Tactical vs strategic intelligence", "Reading", 9, [
+          { p: "Tactical intelligence is for the ticket: this IP, this hash, this domain, and whether it is bad. Strategic intelligence is for the decision: which sectors are being targeted, what the campaigns look like this quarter." },
+          { p: "At L1 you consume tactical intelligence all day and strategic intelligence almost never. Knowing which you are being handed stops you trying to answer a strategic question with a VirusTotal lookup." }
+        ]),
+        L("The enrichment workflow", "Reading", 11, [
+          { p: "Enrichment is turning one indicator into a decision. The workflow is always the same four steps, and skipping one is how you block a CDN." },
+          { code: "# the four steps\n1. what is it?        ip / domain / hash / url\n2. who says so?       VT, AbuseIPDB, URLhaus, OTX, and how many engines\n3. what is the context? first seen, last seen, who else talks to it\n4. so what?           block, escalate, ignore - and write the reason" },
+          { p: "Step three is the one people skip. An IP with 40 malicious votes that your own estate has been talking to for a year is either a false positive or a long-standing compromise, and those are very different conclusions." }
+        ]),
+        L("Confidence and false flags", "Reading", 10, [
+          { p: "A detection ratio is not a verdict. Three engines flagging a file can be three engines with a heuristic; forty flagging it is different. And a clean result on a brand-new sample means nothing at all." },
+          { ul: ["<strong>Shared infrastructure</strong>: hosting providers, CDNs and cloud ranges host both good and bad.", "<strong>Fresh domains</strong>: no reputation yet, which looks clean.", "<strong>Signed malware</strong>: a valid certificate proves the binary was signed, not that it is safe.", "<strong>False attribution</strong>: an IP used by an actor today may be a compromised server tomorrow."] },
+          { p: "State confidence explicitly in the ticket: high, medium, low, and why. 'Medium: 12 of 70 engines, domain registered four days ago' is a defensible sentence." }
+        ]),
+        L("Why attribution is not your job", "Reading", 8, [
+          { p: "Naming the actor is the least reliable and most political part of intelligence work. At L1 it is also irrelevant: the response to a beacon is the same whoever owns it." },
+          { p: "What you do instead: describe the behaviour, the indicators, and the impact. If someone above you needs attribution, they will ask an intelligence team with sources you do not have." }
+        ]),
+        L("Enrich ten indicators", "Practice", 18, [
+          { p: "Ten indicators across four sources, then a decision table: block, escalate, or ignore, with the reasoning written down for each." },
+          { p: "Then feed two of them into a Wazuh CDB list, so the decision becomes a detection rather than a note." },
+          { p: "Keep the table. It is the artefact, and it is what a reviewer will judge you on." }
+        ])
       ],
       practical: { slug: "enrich", title: "Ten indicators, one decision table", min: 60, xp: 160, brief: "Enrich ten indicators across four sources, build a block, escalate or ignore table with the reasoning written down, and feed two into a Wazuh CDB list.", steps: [{ t: "Enrich ten indicators", s: "Four sources" }, { t: "Write the decision table", s: "Block, escalate, ignore" }, { t: "Feed two into Wazuh", s: "CDB list" }, { t: "Justify the calls", s: "One line each" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Basics", q: "What is the difference between an indicator and a behaviour?", opts: ["Nothing", "An indicator is one instance; a behaviour is a pattern that survives the instance changing", "An indicator is always malicious", "A behaviour is a type of hash"], a: 1, why: "Indicators expire quickly. Behaviours last until the attacker changes how they work." },
+          { cat: "Basics", q: "An indicator returns no hits anywhere. What can you conclude?", opts: ["It is clean", "It is unknown, which is not the same thing", "It is malicious", "The lookup failed"], a: 1, why: "Absence of reputation is not evidence of safety, especially for new infrastructure." },
+          { cat: "Types", q: "Which is tactical intelligence?", opts: ["A quarterly report on targeting by sector", "An IP address with a malicious verdict", "A prediction about next year's campaigns", "A policy recommendation"], a: 1, why: "Tactical is per-indicator and per-ticket. Strategic is for decisions above the queue." },
+          { cat: "Workflow", q: "Which step of enrichment is most often skipped?", opts: ["Identifying the type", "Checking reputation", "Checking context: first seen, who else talks to it", "Writing the decision"], a: 2, why: "Context is what separates a false positive from a long-standing compromise." },
+          { cat: "Workflow", q: "Your own estate has talked to a 'malicious' IP for a year. What does that suggest?", opts: ["The intel is wrong or the estate is compromised", "Nothing", "The IP is safe", "The SIEM is broken"], a: 0, why: "Both are plausible, and they are very different conclusions. That is why context comes before the verdict." },
+          { cat: "Confidence", q: "Three of seventy engines flag a file. How should you describe it?", opts: ["Malicious", "Low confidence, likely heuristic; investigate further", "Clean", "Unknown"], a: 1, why: "A low detection ratio needs corroboration before it becomes a verdict." },
+          { cat: "Confidence", q: "Why is a freshly registered domain hard to judge?", opts: ["It is always malicious", "It has no reputation history, which looks clean", "It cannot be resolved", "It is encrypted"], a: 1, why: "New domains are the standard phishing and C2 choice precisely because they are unrated." },
+          { cat: "Confidence", q: "What does a valid code-signing certificate prove?", opts: ["The binary is safe", "The binary was signed by the certificate holder", "The binary is unsigned", "The vendor audited the code"], a: 1, why: "Signing proves origin, not intent. Signed malware exists." },
+          { cat: "Attribution", q: "Why is attribution not an L1 task?", opts: ["It is illegal", "It is unreliable and does not change the response", "It needs a licence", "It is too slow"], a: 1, why: "The response to a beacon is the same whoever owns it, and attribution needs sources you do not have." },
+          { cat: "Output", q: "What makes a good decision table entry?", opts: ["The verdict only", "The indicator, the sources, the confidence, the decision and the reason", "The hash only", "A severity score"], a: 1, why: "A reviewer needs the reasoning, not just the call." }
+        ]
+      }
     },
 
     {
