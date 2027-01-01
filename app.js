@@ -126,7 +126,7 @@ function topbar(active) {
     ["notes", "Your notes", "notes.html"]
   ];
   return `<header class="topbar"><div class="topbar-inner">
-    <a class="brand" href="index.html">${SITE}</a>
+    <a class="brand" href="index.html">${SITE}<img class="brand-anim" src="banner-hack.gif" alt=""></a>
     <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" data-k="${k}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
     <div class="bar-right">
       <span id="acct"><span class="me">SH</span></span>
