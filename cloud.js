@@ -198,9 +198,23 @@
     pushProfile(S);
   }
 
+  /* wipe everything this user has stored, on the server */
+  async function resetAll() {
+    const cl = sb();
+    if (!cl || !user) return false;
+    await Promise.all([
+      quiet(cl.from("lesson_progress").delete().eq("user_id", user.id)),
+      quiet(cl.from("test_attempts").delete().eq("user_id", user.id)),
+      quiet(cl.from("practical_submissions").delete().eq("user_id", user.id)),
+      quiet(cl.from("notes").delete().eq("user_id", user.id))
+    ]);
+    await quiet(cl.from("profiles").upsert({ id: user.id, xp: 0, streak_n: 0, streak_last: null, display_name: null }, { onConflict: "id" }));
+    return true;
+  }
+
   window.Cloud = {
     ready, init, pull, merge, pushAll, reconcile, onChange,
-    pushLesson, pushTest, pushPractical, pushNote, pushProfile,
+    pushLesson, pushTest, pushPractical, pushNote, pushProfile, resetAll,
     signIn, signUp, magicLink, signOut,
     get user() { return user; },
     email: emailOf, initials
