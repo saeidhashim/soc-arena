@@ -2,7 +2,6 @@
 
 const SITE = "SOC Arena";
 const KEY = "socarena.v1";
-const XP = { lesson: 40, checkpoint: 20, test: 150, practical: 200 };
 
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -20,21 +19,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const dayKey = (d) => { const x = d || new Date(); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
 const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
 
-function touchStreak() {
-  const t = dayKey();
-  if (S.streak.last === t) return;
-  if (S.streak.last === yesterdayKey()) S.streak.n = (S.streak.n || 0) + 1;
-  else S.streak.n = 1;
-  S.streak.last = t;
-  S.streak.days = (S.streak.days || []).concat(t).slice(-30);
-  save();
-}
 
-function award(n, label) {
-  S.xp = (S.xp || 0) + n;
-  save();
-  toast("+" + n + " XP" + (label ? " · " + label : ""));
-}
 
 let toastTimer;
 function toast(msg) {
@@ -96,12 +81,6 @@ const totalDone = () => coreMods().reduce((a, m) => a + doneCount(m), 0);
 const overallPct = () => Math.round(totalDone() / totalLessons() * 100);
 const practicalDone = (p) => !!S.practicals[p.slug];
 
-function levelInfo() {
-  const xp = S.xp || 0;
-  const level = Math.floor(xp / 300) + 1;
-  const next = level * 300;
-  return { level, xp, next, toGo: next - xp, pct: Math.round((xp % 300) / 300 * 100) };
-}
 
 function currentPhase() {
   for (const p of COURSE.phases) {
@@ -140,7 +119,6 @@ function greeting() {
 
 /* ---------------- chrome ---------------- */
 function topbar(active) {
-  const lv = levelInfo();
   const nav = [
     ["learn", "Learn", "index.html"],
     ["practice", "Practice", "practice.html"],
@@ -151,9 +129,7 @@ function topbar(active) {
     <a class="brand" href="index.html">${SITE}</a>
     <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" data-k="${k}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
     <div class="bar-right">
-      <span class="chip">${S.streak.n || 0}-day streak</span>
-      <span class="chip chip-xp">${(S.xp || 0).toLocaleString()} XP</span>
-      <span id="acct"><span class="me" title="Level ${lv.level}">SH</span></span>
+      <span id="acct"><span class="me">SH</span></span>
     </div>
   </div></header>`;
 }
@@ -167,32 +143,17 @@ function mount(active) {
   } else {
     document.querySelectorAll(".topbar .nav a").forEach(a => a.classList.toggle("on", a.dataset.k === active));
   }
-  touchStreak();
 }
 
 function rail() {
-  const lv = levelInfo();
   const nm = currentModule();
   const np = nextPractical();
-  const days = [];
-  const today = new Date();
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(today); d.setDate(today.getDate() - i);
-    days.push((S.streak.days || []).includes(dayKey(d)));
-  }
+  const testsPassed = coreMods().filter(testPassed).length;
   return `<aside class="rail">
     <div class="card tight">
-      <div class="card-head"><span class="eyebrow">Your level</span><span class="badge-shield">◆</span></div>
-      <div class="level-num">${lv.level}</div>
-      <div class="level-tag">${lv.level < 3 ? "Beginner" : lv.level < 6 ? "Analyst" : lv.level < 10 ? "Senior analyst" : "Shift lead"}</div>
-      <div class="bar"><i style="width:${lv.pct}%"></i></div>
-      <div class="level-foot"><span>${lv.xp.toLocaleString()} / ${lv.next.toLocaleString()} XP</span><span>${lv.toGo} to Level ${lv.level + 1}</span></div>
-    </div>
-
-    <div class="card tight">
-      <div class="card-head"><span class="eyebrow">Keep showing up</span><span class="note">${S.streak.n || 0} ${S.streak.n === 1 ? "day" : "days"}</span></div>
-      <div class="streak-days">${days.map(d => `<i class="${d ? "" : "off"}"></i>`).join("")}</div>
-      <div class="guide small"><div><div class="say">${S.streak.n > 1 ? `${S.streak.n} days. Don't break it today.` : "Day one. Come back tomorrow and it counts."}</div></div></div>
+      <div class="card-head"><span class="eyebrow">Where you are</span><span class="note">${overallPct()}%</span></div>
+      <div class="bar"><i style="width:${overallPct()}%"></i></div>
+      <div class="level-foot"><span>${totalDone()} of ${totalLessons()} lessons</span><span>${testsPassed} tests passed</span></div>
     </div>
 
     <div class="card tight test-card">
@@ -208,7 +169,7 @@ function rail() {
       <span class="mini-icon">✎</span>
       <h3>Practice your SOC knowledge</h3>
       <p>${esc(np.practical.title)}</p>
-      <p style="font-size:12.5px;color:var(--ash);margin-bottom:14px">Module ${np.num} · ${np.practical.min} min · ${np.practical.xp} XP</p>
+      <p style="font-size:12.5px;color:var(--ash);margin-bottom:14px">Module ${np.num} · ${np.practical.min} min</p>
       <a class="btn quiet block" href="${pracUrl(np)}">Have a go</a>
     </div>
   </aside>`;
@@ -224,7 +185,7 @@ function home() {
   const ph = currentPhase();
   const page = $("#page");
 
-  page.innerHTML = `
+  page.innerHTML = `<div id="homefit">
     <div class="page-head" style="margin-bottom:24px">
       <div>
         <h1>${greeting()}${S.name ? ", " + esc(S.name) : ""}</h1>
@@ -282,7 +243,23 @@ function home() {
         </div>
       </div>
       ${rail()}
-    </div>`;
+    </div></div>`;
+  fitHome();
+}
+
+/* fit the home screen to one viewport: scale down only as much as needed */
+function fitHome() {
+  const el = document.getElementById("homefit");
+  if (!el) return;
+  el.style.zoom = "";
+  const top = el.getBoundingClientRect().top;
+  const avail = window.innerHeight - top - 6;
+  const h = el.getBoundingClientRect().height;
+  if (avail > 240 && h > avail) el.style.zoom = Math.max(0.68, avail / h).toFixed(3);
+}
+if (typeof window !== "undefined" && !window.__fitBound) {
+  window.__fitBound = true;
+  window.addEventListener("resize", () => { if (document.getElementById("homefit")) fitHome(); });
 }
 
 /* ---------------- module ---------------- */
@@ -366,7 +343,7 @@ function modulePage() {
           <span class="mini-icon">✎</span>
           <h3>Practice your SOC knowledge</h3>
           <p style="margin-bottom:4px">${esc(m.practical.title)}</p>
-          <p style="font-size:12.5px;color:var(--ash);margin-bottom:14px">${m.practical.min} min · ${m.practical.xp} XP</p>
+          <p style="font-size:12.5px;color:var(--ash);margin-bottom:14px">${m.practical.min} min</p>
           <a class="btn quiet block" href="${pracUrl(m)}">${practicalDone(m.practical) ? "Review it" : "Have a go"}</a>
         </div>
       </aside>
@@ -395,7 +372,7 @@ function completeLesson(m, i, silent) {
   S.lessons[lkey(m, i)] = Date.now();
   save();
   if (window.Cloud && Cloud.ready()) { Cloud.pushLesson(m.id, i); Cloud.pushProfile(S); }
-  award(XP.lesson, "lesson done");
+  toast("Lesson done");
   if (!silent) setTimeout(() => App.rerender(), 450);
 }
 
@@ -417,7 +394,7 @@ function lessonPage() {
       <div>
         <div class="crumb"><a href="${modUrl(m)}">Module ${m.num} · ${esc(m.title)}</a> / Lesson ${i + 1} of ${m.lessons.length}</div>
         <h1 class="sm" style="margin-bottom:8px">${esc(l.t)}</h1>
-        <p class="sub" style="margin-bottom:28px">${l.min} min ${l.kind.toLowerCase()} · +${XP.lesson} XP${done ? " · done" : ""}</p>
+        <p class="sub" style="margin-bottom:28px">${l.min} min ${l.kind.toLowerCase()}${done ? " · done" : ""}</p>
 
         <div class="prose">
           ${l.body ? renderBlocks(l.body) : `<div class="draft-note">This lesson is still being written. The outline is below, and the full text lands here as the course fills in.</div>
@@ -496,7 +473,7 @@ function videoPage() {
     <div class="page-head" style="margin-bottom:20px">
       <div style="flex:1">
         <h1 class="sm">${esc(v.title)}</h1>
-        <p class="sub">Video · ${v.min} min · voiced narration · +${XP.lesson} XP</p>
+        <p class="sub">Video · ${v.min} min · voiced narration</p>
       </div>
       <div class="btn-row"><button class="btn ghost sm">Transcript</button><button class="btn quiet sm">Notes</button></div>
     </div>
@@ -617,7 +594,6 @@ function grade() {
   S.tests[m.id] = Math.max(S.tests[m.id] || 0, pct);
   save();
   if (window.Cloud && Cloud.ready()) { Cloud.pushTest(m.id, pct, pass); Cloud.pushProfile(S); }
-  if (pass && first) award(XP.test, "test passed");
   T.result = { right, pct, pass };
 }
 
@@ -665,7 +641,7 @@ function practicalPage() {
     <div class="page-head">
       <div style="flex:1">
         <h1 class="sm">${esc(p.title)}</h1>
-        <p class="sub">Module ${m.num} · ${p.min} min · ${p.xp} XP${done ? " · done" : ""}</p>
+        <p class="sub">Module ${m.num} · ${p.min} min${done ? " · done" : ""}</p>
       </div>
       <div class="btn-row">
         <a class="btn ghost" href="${modUrl(m)}">Back to the module</a>
@@ -681,7 +657,6 @@ function practicalPage() {
             <div class="brief-chips">
               <span class="chip">${p.min} min</span>
               <span class="chip">${m.num === 10 ? "2 attachments" : m.lessons.length + " lessons"}</span>
-              <span class="chip">${p.xp} XP</span>
             </div>
           </div>
           <div class="terminal">
@@ -728,8 +703,7 @@ function submitPractical(slug) {
   S.practicals[slug] = { answer, at: Date.now() };
   save();
   if (window.Cloud && Cloud.ready()) { Cloud.pushPractical(slug, answer); Cloud.pushProfile(S); }
-  if (first) award(m.practical.xp, "practical done");
-  else toast("Submission updated");
+  toast(first ? "Practical submitted" : "Submission updated");
   setTimeout(() => App.rerender(), 600);
 }
 
@@ -753,7 +727,7 @@ function practicePage() {
           return `<a class="mod-card ${done ? "done" : ""}" href="${pracUrl(m)}">
             <div class="mn">Module ${String(m.num).padStart(2, "0")}</div>
             <div class="mt">${esc(m.practical.title)}</div>
-            <div class="mm">${m.practical.min} min · ${m.practical.xp} XP</div>
+            <div class="mm">${m.practical.min} min</div>
             <div class="foot"><div class="bar ${done ? "" : "grey"}"><i style="width:${done ? 100 : 0}%"></i></div>
             <div class="fl"><span>${done ? "Submitted" : "Not started"}</span><span>${m.hours}h module</span></div></div>
           </a>`;
@@ -840,7 +814,6 @@ function pathPage() {
         <h1>Your path</h1>
         <p class="sub">22 modules · 5 phases · ${overallPct()}% complete</p>
       </div>
-      <span class="chip">Level ${levelInfo().level} · ${levelInfo().level < 3 ? "Beginner" : levelInfo().level < 6 ? "Analyst" : "Senior analyst"}</span>
     </div>
 
     <div class="card" style="padding:34px 30px 26px">
@@ -921,7 +894,7 @@ function authPage() {
   }
 
   page.innerHTML = shell(`<h2 style="margin-bottom:6px">Save your progress</h2>
-    <p style="color:var(--graphite);margin:0 0 20px">Sign in and your lessons, XP, notes and practicals follow you to any browser.</p>
+    <p style="color:var(--graphite);margin:0 0 20px">Sign in and your lessons, notes and practicals follow you to any browser.</p>
     <div class="btn-row" style="margin-bottom:18px">
       <button class="btn ghost sm" id="tab-in" onclick="App.authTab('in')">Sign in</button>
       <button class="btn quiet sm" id="tab-up" onclick="App.authTab('up')">Create account</button>
