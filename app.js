@@ -267,36 +267,6 @@ function mount(active) {
   }
 }
 
-function rail() {
-  const nm = currentModule();
-  const np = nextPractical();
-  const testsPassed = coreMods().filter(testPassed).length;
-  return `<aside class="rail">
-    <div class="card tight">
-      <div class="card-head"><span class="eyebrow">Where you are</span><span class="note">${overallPct()}%</span></div>
-      <div class="bar"><i style="width:${overallPct()}%"></i></div>
-      <div class="level-foot"><span>${totalDone()} of ${totalLessons()} lessons</span><span>${testsPassed} tests passed</span></div>
-    </div>
-
-    ${nm.test.questions.length ? `<div class="card tight test-card">
-      <span class="mini-icon">◎</span>
-      <h3>Ready to prove it?</h3>
-      <p>Module ${nm.num} · ${nm.test.count} questions · ${nm.test.pass}% to pass</p>
-      ${testOpen(nm)
-        ? `<a class="btn ghost block" href="test.html?m=${nm.slug}">Take the test</a>`
-        : `<button class="btn quiet block" disabled>Unlocks after lesson ${nm.lessons.length}</button>`}
-    </div>` : ""}
-
-    <div class="card tight test-card">
-      <span class="mini-icon">✎</span>
-      <h3>Practice your SOC knowledge</h3>
-      <p>${esc(np.practical.title)}</p>
-      <p style="font-size:12.5px;color:var(--ash);margin-bottom:14px">Module ${np.num} · ${np.practical.min} min</p>
-      <a class="btn quiet block" href="${pracUrl(np)}">Have a go</a>
-    </div>
-  </aside>`;
-}
-
 /* ---------------- home ---------------- */
 function home() {
   mount("learn");
