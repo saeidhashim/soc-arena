@@ -358,18 +358,14 @@ function modulePage() {
     <div class="page-head">
       <div style="flex:1">
         <h1 class="sm">Module ${m.num} · ${esc(m.title)}</h1>
-        <p class="sub">${m.lessons.length} lessons · 1 practical · ${m.test.count ? "1 test" : "test in the workshop"} · about ${m.hours} hours</p>
-      </div>
-      <div class="ring-side">
-        <div class="ring" style="--p:${pct}%"><span>${doneCount(m)}/${m.lessons.length}</span></div>
-        <div class="lab">lessons done</div>
+        <p class="sub">${doneCount(m)} of ${m.lessons.length} lessons · about ${m.hours} hours</p>
       </div>
     </div>
 
     <div class="split">
       <div class="stack">
         <div class="card">
-          <div class="card-head"><h2>What you'll work through</h2><span class="note">${doneCount(m)} of ${m.lessons.length} done</span></div>
+          <div class="card-head"><h2>Lessons</h2><span class="note">${doneCount(m)} of ${m.lessons.length} done</span></div>
           <div class="lessons">
             ${m.lessons.map((l, i) => {
               const done = isDone(m, i);
@@ -378,7 +374,7 @@ function modulePage() {
               const state = done ? `<span class="state done">✓</span>` : unlocked ? `<span class="state current">▸</span>` : `<span class="state locked">•</span>`;
               const tagCls = l.kind === "Video" ? "tag video" : "tag";
               const inner = `<span class="n">${String(i + 1).padStart(2, "0")}</span>
-                <span class="t">${esc(l.t)} <span class="${tagCls}">${esc(l.kind)}</span></span>
+                <span class="t">${esc(l.t)}</span>
                 <span class="mins">${l.min} min</span>${state}`;
               return unlocked ? `<a class="lesson-row ${cls}" href="${lessonUrl(m, i)}">${inner}</a>`
                               : `<div class="lesson-row ${cls}">${inner}</div>`;
@@ -387,7 +383,7 @@ function modulePage() {
         </div>
 
         ${COURSE.videos.filter(v => v.module === m.num).length ? `<div class="card">
-          <div class="card-head"><h2>Watch him explain it</h2><span class="note">${COURSE.videos.filter(v => v.module === m.num).length} video${COURSE.videos.filter(v => v.module === m.num).length > 1 ? "s" : ""}</span></div>
+          <div class="card-head"><h2>Video</h2><span class="note">${COURSE.videos.filter(v => v.module === m.num).length} video${COURSE.videos.filter(v => v.module === m.num).length > 1 ? "s" : ""}</span></div>
           <div class="lessons">
             ${COURSE.videos.filter(v => v.module === m.num).map(v => `<a class="lesson-row" href="video.html?m=${m.slug}&v=${v.id}">
               <span class="n">▶</span><span class="t">${esc(v.title)} <span class="tag video">Video</span></span>
@@ -396,10 +392,9 @@ function modulePage() {
         </div>` : ""}
 
         <div class="test-strip">
-          <span class="trophy">🏆</span>
           <div>
-            <h3>Prove you got it</h3>
-            <p>${m.test.count ? m.test.count + " questions · " + m.test.pass + "% correct to pass · unlocks after lesson " + m.lessons.length : "No test here. The practical is the assessment"}</p>
+            <h3>Test</h3>
+            <p>${m.test.count ? m.test.count + " questions · " + m.test.pass + "% to pass" : "No test. The practical is the assessment"}</p>
           </div>
           ${testReady && m.test.questions.length
             ? `<a class="btn" href="test.html?m=${m.slug}">${testPassed(m) ? "Retake" : "Take the test"}</a>`
@@ -409,24 +404,13 @@ function modulePage() {
 
       <aside class="rail">
         <div class="card tight">
-          <div class="guide"><div><div class="say">${esc(m.guide)}</div></div></div>
-          <div class="rail-title" style="margin-top:18px">By the end you can</div>
-          <ul style="margin:0;padding-left:18px;font-size:14px;color:var(--graphite);line-height:1.7">
-            ${m.lessons.slice(0, 3).map(l => `<li>${esc(l.t)}</li>`).join("")}
-          </ul>
-        </div>
-
-        <div class="card tight">
-          <div class="rail-title">Real tools, no install fees</div>
+          <div class="rail-title">Tools</div>
           <div class="tools-chips">${toolsFor(m).map(t => `<span class="tool-chip">${esc(t)}</span>`).join("")}</div>
-          <div style="font-size:13px;color:var(--ash)">Everything runs on one laptop, no paid tier anywhere.</div>
         </div>
-
-        <div class="card tight test-card">
-          <span class="mini-icon">✎</span>
-          <h3>Practice your SOC knowledge</h3>
-          <p style="margin-bottom:4px">${esc(m.practical.title)}</p>
-          <p style="font-size:12.5px;color:var(--ash);margin-bottom:14px">${m.practical.min} min</p>
+        <div class="card tight">
+          <div class="rail-title">Practical</div>
+          <p style="margin:0 0 4px;font-size:15px">${esc(m.practical.title)}</p>
+          <p style="font-size:12.5px;color:var(--ash);margin:0 0 14px">${m.practical.min} min</p>
           <a class="btn quiet block" href="${pracUrl(m)}">${practicalDone(m.practical) ? "Review it" : "Have a go"}</a>
         </div>
       </aside>
@@ -485,10 +469,8 @@ function lessonPage() {
         </div>
 
         <div class="checkpoint">
-          
           <div class="txt">
-            <h3>${done ? "Done. Nice." : "Ticks off when you finish"}</h3>
-            <p>${done ? "This one is in the bank. Keep going." : "Mark it done once you could explain it to someone else."}</p>
+            <h3>${done ? "Done" : "Finished this one?"}</h3>
           </div>
           ${done
             ? (next ? `<a class="btn ghost" href="${lessonUrl(m, i + 1)}">Next lesson</a>` : `<a class="btn ghost" href="${modUrl(m)}">Back to the module</a>`)
@@ -516,9 +498,7 @@ function lessonPage() {
               : nextMod
                 ? `<div class="t">Module ${nextMod.num} · ${esc(nextMod.title)}</div><div class="m">End of this module</div>`
                 : `<div class="t">End of the course</div><div class="m">The certificate is next</div>`}
-            ${done ? "" : `<button class="btn ghost block" onclick="App.finish('${m.slug}',${i})" ${l.body ? "" : "disabled"}>Mark as read</button>`}
           </div>
-          <div class="rail-foot">Lesson ${i + 1} of ${m.lessons.length} · ${pct}%</div>
         </div>
       </aside>
     </div>`;
@@ -556,9 +536,8 @@ function videoPage() {
     <div class="page-head" style="margin-bottom:20px">
       <div style="flex:1">
         <h1 class="sm">${esc(v.title)}</h1>
-        <p class="sub">Video · ${v.min} min · voiced narration</p>
+        <p class="sub">Video · ${v.min} min</p>
       </div>
-      <div class="btn-row"><button class="btn ghost sm">Transcript</button><button class="btn quiet sm">Notes</button></div>
     </div>
 
     <div class="split">
@@ -601,9 +580,6 @@ function videoPage() {
           <ul class="chapters">
             ${v.chapters.map(([t, name]) => `<li><span class="t">${t}</span><span>${esc(name)}</span></li>`).join("")}
           </ul>
-        </div>
-        <div class="card tight">
-          <div class="guide"><div><div class="who">What this one covers</div><div class="say">${esc(v.note)}</div></div></div>
         </div>
       </aside>
     </div>`;
@@ -799,8 +775,8 @@ function practicePage() {
   const doneN = coreMods().filter(m => practicalDone(m.practical)).length;
   page.innerHTML = `
     <div class="page-head"><div style="flex:1">
-      <h1 class="sm">Practice your SOC knowledge</h1>
-      <p class="sub">One practical per module, ${doneN} of ${coreMods().length} done. Every one leaves an artefact you keep.</p>
+      <h1 class="sm">Practice</h1>
+      <p class="sub">One per module · ${doneN} of ${coreMods().length} done</p>
     </div></div>
     ${COURSE.phases.map(ph => `
       <div class="section-title"><h2>Phase ${ph.id} · ${esc(ph.name)}</h2><span class="note">${phaseMods(ph.id).length} practicals</span></div>
@@ -810,9 +786,7 @@ function practicePage() {
           return `<a class="mod-card ${done ? "done" : ""}" href="${pracUrl(m)}">
             <div class="mn">Module ${String(m.num).padStart(2, "0")}</div>
             <div class="mt">${esc(m.practical.title)}</div>
-            <div class="mm">${m.practical.min} min</div>
-            <div class="foot"><div class="bar ${done ? "" : "grey"}"><i style="width:${done ? 100 : 0}%"></i></div>
-            <div class="fl"><span>${done ? "Submitted" : "Not started"}</span><span>${m.hours}h module</span></div></div>
+            <div class="mm">${m.practical.min} min${done ? " · submitted" : ""}</div>
           </a>`;
         }).join("")}
       </div>`).join("")}`;
@@ -827,7 +801,7 @@ function progressPage() {
   page.innerHTML = `
     <div class="page-head"><div style="flex:1">
       <h1 class="sm">How you're doing</h1>
-      <p class="sub">Everything here is earned in the lessons, not tracked for its own sake.</p>
+      <p class="sub">${overallPct()}% of the course · ${totalDone()} of ${totalLessons()} lessons</p>
     </div></div>
 
     <div class="stat-grid">
@@ -872,7 +846,7 @@ function notesPage() {
   page.innerHTML = `
     <div class="page-head"><div style="flex:1">
       <h1 class="sm">Your notes</h1>
-      <p class="sub">${keys.length ? keys.length + " notes, saved on this device." : "Every note you save on a lesson lands here."}</p>
+      <p class="sub">${keys.length ? keys.length + (keys.length === 1 ? " note" : " notes") : "Notes you save on a lesson land here."}</p>
     </div></div>
     ${keys.length ? keys.map(k => {
       const [mid, li] = k.split(":");
@@ -883,7 +857,7 @@ function notesPage() {
         <div style="font-size:15px;color:var(--graphite);white-space:pre-wrap">${esc(S.notes[k])}</div>
         <div style="margin-top:12px"><a class="btn ghost sm" href="${lessonUrl(m, Number(li))}">Open the lesson</a></div>
       </div>`;
-    }).join("") : `<div class="card empty"><div>No notes yet. Open a lesson and write one line about what clicked.</div></div>`}`;
+    }).join("") : `<div style="color:var(--ash);font-size:15px">No notes yet. Write one on any lesson.</div>`}`;
 }
 
 /* ---------------- path ---------------- */
@@ -895,23 +869,7 @@ function pathPage() {
     <div class="page-head">
       <div style="flex:1">
         <h1>Your path</h1>
-        <p class="sub">22 modules · 5 phases · ${overallPct()}% complete</p>
-      </div>
-    </div>
-
-    <div class="card" style="padding:34px 30px 26px">
-      <div class="phase-line">
-        ${COURSE.phases.map(p => {
-          const list = phaseMods(p.id);
-          const done = list.filter(m => modPct(m) === 100).length;
-          const cls = p.id === cp.id ? "now" : p.id < cp.id ? "done" : "";
-          return `<div class="phase-node ${cls}">
-            <div class="dot">${p.id}</div>
-            <div class="nm">${esc(p.name)}</div>
-            <div class="ms">${done} of ${list.length} modules</div>
-            ${p.id === cp.id ? `<div class="here">You are here</div>` : ""}
-          </div>`;
-        }).join("")}
+        <p class="sub">5 phases · 22 modules · ${overallPct()}% complete</p>
       </div>
     </div>
 
@@ -928,22 +886,13 @@ function pathPage() {
             return `<a class="mod-card ${done ? "done" : ""} ${now ? "now" : ""}" href="${modUrl(m)}">
               <div class="mn">Module ${String(m.num).padStart(2, "0")}</div>
               <div class="mt">${esc(m.title)}</div>
-              <div class="mm">${m.lessons.length} lessons · 1 practical</div>
-              <div class="foot">
-                <div class="bar ${pct ? "" : "grey"}"><i style="width:${pct}%"></i></div>
-                <div class="fl"><span>${doneCount(m)} of ${m.lessons.length}</span><span>${done ? "Done" : m.hours + "h"}</span></div>
-              </div></a>`;
+              <div class="mm">${doneCount(m)} of ${m.lessons.length}${done ? " · done" : ""}</div></a>`;
           }).join("")}
         </div>
       </div>`;
     }).join("")}
 
-    <div class="cert">
-      <span class="tr">🏆</span>
-      <div><h3>Certificate of completion</h3><p>22 modules · 22 practicals · 2 capstones · unlocks at 100%</p></div>
-      <div class="right"><div class="bar"><i style="width:${overallPct()}%"></i></div><span class="note" style="font-size:13px;color:var(--ash)">${overallPct()}%</span></div>
-    </div>
-    <div style="margin-top:18px;font-size:14px;color:var(--ash)">Everything in one document: <a href="syllabus.pdf" target="_blank" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">the full syllabus (PDF)</a>.</div>`;
+    <div style="margin-top:26px;font-size:14px;color:var(--ash)">Certificate at 100% · <a href="syllabus.pdf" target="_blank" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">full syllabus (PDF)</a></div>`;
 }
 
 /* ---------------- auth ---------------- */
@@ -956,9 +905,6 @@ function authPage() {
     <div class="card" style="padding:34px">
       
       ${inner}
-    </div>
-    <div style="text-align:center;font-size:13px;color:var(--ash);margin-top:16px">
-      Progress is tied to your account. Signed out, it stays in this browser only.
     </div>
   </div>`;
 
@@ -982,13 +928,11 @@ function authPage() {
       <button class="btn ghost block" onclick="App.signOut()">Sign out</button>
       <div style="border-top:1px solid var(--line);margin:20px 0 14px"></div>
       <div class="eyebrow" style="margin-bottom:6px">Danger zone</div>
-      <p style="color:var(--ash);font-size:13.5px;margin:0 0 12px">Reset clears every lesson tick, test score, practical and note on this account. It cannot be undone.</p>
       <button class="btn quiet block" onclick="App.askReset()">Reset progress</button>`);
     return;
   }
 
   page.innerHTML = shell(`<h2 style="margin-bottom:6px">Save your progress</h2>
-    <p style="color:var(--graphite);margin:0 0 20px">Sign in and your lessons, notes and practicals follow you to any browser.</p>
     <div class="btn-row" style="margin-bottom:18px">
       <button class="btn ghost sm" id="tab-in" onclick="App.authTab('in')">Sign in</button>
       <button class="btn quiet sm" id="tab-up" onclick="App.authTab('up')">Create account</button>
