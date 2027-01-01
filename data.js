@@ -1226,18 +1226,63 @@ window.COURSE = {
       title: "Threat hunting and purple teaming",
       blurb: "One hypothesis, hunted properly, then the technique run to prove the hunt catches it.",
       soccer: "A hunt with no hypothesis is just scrolling. Pick one and write it down.",
-      draft: true,
       lessons: [
-        L("Hypothesis-driven hunting", "Reading", 11, null),
-        L("Hunting the ATT&CK gaps", "Reading", 10, null),
-        L("Assume breach", "Reading", 9, null),
-        L("Atomic Red Team and Caldera", "Reading", 11, null),
-        L("Writing a hunt report", "Reading", 10, null),
-        L("Hunting vs monitoring", "Reading", 8, null),
-        L("Run the hunt", "Practice", 25, null)
+        L("Hypothesis-driven hunting", "Reading", 11, [
+          { p: "A hunt starts with a sentence you can be wrong about. Not a tool, not a dashboard: a claim about your estate that is either true or false. If you cannot write the sentence, you are browsing, and browsing has no end and no result." },
+          { p: "The shape is always the same: because of X, an attacker would do Y, which would show up in Z, and if it happened in the last N days I should see this. Each part has a job. X is your reason to look. Y is the technique. Z is the data source that would record it. N is the window." },
+          { code: "# a hypothesis you can test\nBECAUSE  we run scheduled tasks for backup agents on 40 hosts\nAN ATTACKER WOULD create a scheduled task with a random name pointing at a\n           user-writable path, to survive a reboot\nWHICH WOULD SHOW in Sysmon Event ID 1 (schtasks.exe with /create) and\n           Security 4698 on the domain controllers\nIN THE LAST 7 DAYS\nSO I expect under 5 new task names outside the backup pattern" },
+          { callout: { eyebrow: "The one thing to remember", p: "A hunt ends with a number, not a feeling. Ten thousand events reviewed, two suspicious, zero confirmed, is a result. 'I looked around' is not." } }
+        ]),
+        L("Hunting the ATT&CK gaps", "Reading", 10, [
+          { p: "The heat map tells you where to look next. Take your detections, map each to a technique, and the empty cells are the hunt menu. Empty because you have no visibility is a different problem from empty because you have no rule, and it is worth labelling which." },
+          { p: "Prioritise by what your environment makes likely. A Windows estate with RDP exposed to the internet should hunt remote services before it hunts firmware. An estate running container workloads should hunt the container techniques first." },
+          { code: "index=sysmon EventCode=1\n| eval cmd = lower(CommandLine)\n| search cmd=\"*\\\\appdata\\\\*\" AND (cmd=\"*-enc*\" OR cmd=\"*-nop*\" OR cmd=\"*downloadstring*\")\n| stats count values(cmd) as commands by Computer, User, ParentImage\n| where count < 3\n| sort - count" },
+          { p: "That query hunts for PowerShell run from user-writable paths with the flags attackers like. The `where count < 3` is deliberate: common patterns get filtered, rare ones get read. Rarity is the ranking, not the verdict." }
+        ]),
+        L("Assume breach", "Reading", 9, [
+          { p: "Assume-breach hunting asks: if something is already in here, where would it be hiding and what would it be doing? It is the opposite of alert-driven work, which assumes the alert you were given is the whole story." },
+          { ul: ["<strong>Persistence</strong>: scheduled tasks, services, run keys, cron, systemd units, WMI subscriptions.", "<strong>Credentials</strong>: LSASS access, kerberoasting, dumped browser stores, SSH keys in home directories.", "<strong>Lateral movement</strong>: new admin sessions, SMB to hosts a user never touches, PsExec-style service creation.", "<strong>Exfiltration</strong>: outbound volume to a single host, DNS to a domain registered last month, uploads at 3am."] },
+          { p: "The output of an assume-breach hunt is a list of things you cannot explain, each with an owner to ask. Unexplained is the finding. Malicious is only one of the reasons a thing is unexplained." }
+        ]),
+        L("Atomic Red Team and Caldera", "Reading", 11, [
+          { p: "A hunt you have never tested is a guess about your own coverage. Purple teaming closes that loop: run the technique, watch whether your hunt or detection fires, and fix whichever end is wrong." },
+          { p: "Atomic Red Team gives you one small test per technique. You run it on a lab host you own, then check whether your hunt query found it. If the query misses, the query is wrong. If the query catches it but no alert fired, your detection pipeline is wrong." },
+          { code: "# run one atomic test for scheduled task persistence\nInvoke-AtomicTest T1053.005 -TestNumbers 1 -ShowDetailsBrief\nInvoke-AtomicTest T1053.005 -TestNumbers 1\n\n# then clean up after yourself\nInvoke-AtomicTest T1053.005 -TestNumbers 1 -Cleanup" },
+          { p: "Caldera is the heavier option: an agent on the host, a chain of techniques run as an operation, and a report of what executed. Use Caldera when you want to test a sequence, Atomic when you want to test one step. Never run either outside your own lab, and always run the cleanup." },
+          { callout: { eyebrow: "Scope", p: "Every purple-team test needs a written scope, a host you own, and a cleanup step. An atomic test run on a production host is an incident you caused." } }
+        ]),
+        L("Writing a hunt report", "Reading", 10, [
+          { p: "The report is the deliverable, not the search. Someone who was not there has to be able to repeat your work, judge your conclusion, and decide what to build next." },
+          { ul: ["<strong>Hypothesis</strong>: the sentence, verbatim.", "<strong>Data and window</strong>: which indexes, which hosts, which days, and what was missing.", "<strong>Queries</strong>: the actual text, so it can be re-run.", "<strong>Results</strong>: counts reviewed, counts suspicious, counts confirmed, with the ones you kept.", "<strong>Verdict</strong>: true, false, or inconclusive, said plainly.", "<strong>Follow-ups</strong>: the detection to write, the log source to onboard, the question for a system owner."] },
+          { p: "A false hypothesis is a good report. It means you can now say something true about your estate that you could not say before, and you have evidence for it." }
+        ]),
+        L("Hunting vs monitoring", "Reading", 8, [
+          { p: "Monitoring is answering the alerts you already built. Hunting is finding the activity nobody wrote an alert for. Both are necessary and they are not the same job, and confusing them is how a team ends up with no hunts and a growing backlog." },
+          { p: "The loop is: hunt something, find a pattern worth catching, turn it into a detection, and let monitoring carry it from then on. Every good detection started as somebody's hunt. If your team only monitors, the detection library never grows." },
+          { callout: { eyebrow: "Rule of thumb", p: "If a hunt finds nothing three times in a row with the same hypothesis, the hypothesis is dead. Write a new one, do not run it a fourth time." } }
+        ]),
+        L("Run the hunt", "Practice", 25, [
+          { p: "Hypothesis: persistence via scheduled tasks in the last seven days. Hunt it across Sysmon and Security logs, and write down both results: what you found and what you looked at that came back empty." },
+          { p: "Then run the technique in your lab with Atomic Red Team, and check your hunt finds your own test. If it does not, fix the query until it does. That loop is the whole skill." },
+          { p: "Deliverable is a one-page hunt report with the queries attached." }
+        ])
       ],
       practical: { slug: "hunt", title: "Persistence via scheduled tasks", min: 70, xp: 180, brief: "Hunt the hypothesis: persistence via scheduled tasks in the last seven days. Document the negative and positive results, then run the technique and prove your hunt catches it.", steps: [{ t: "Write the hypothesis", s: "One sentence" }, { t: "Hunt it", s: "All log sources" }, { t: "Document both results", s: "Negative counts" }, { t: "Prove it catches", s: "Run the technique" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Basics", q: "What makes a hunt a hunt rather than browsing?", opts: ["Using a SIEM", "A written hypothesis you can be proven wrong about", "Looking for malware", "Working after hours"], a: 1, why: "The hypothesis is the test. Without one there is no result, only activity." },
+          { cat: "Basics", q: "A hunt finds nothing at all. What is the correct output?", opts: ["No report, nothing happened", "A report stating the hypothesis was not supported, with the queries and counts", "An incident ticket anyway", "A new detection rule for the technique"], a: 1, why: "A negative result with evidence is a real result, and it is repeatable by someone else." },
+          { cat: "ATT&CK", q: "How do you use the ATT&CK heat map to pick a hunt?", opts: ["Hunt the techniques with the most public reporting", "Hunt the empty cells that matter for your environment", "Hunt only techniques with existing detections", "Hunt in alphabetical order"], a: 1, why: "Gaps in coverage, weighted by what your estate makes likely, are the hunt menu." },
+          { cat: "ATT&CK", q: "An empty cell on the heat map can mean two different things. Which pair?", opts: ["No visibility, or no detection written", "No attacker interest, or no logs", "Old technique, or new technique", "Wrong tool, or wrong team"], a: 0, why: "Missing data and missing rules need different fixes, so label which one you are looking at." },
+          { cat: "Purple team", q: "You run an atomic test and your hunt query misses it. What is wrong?", opts: ["The test is invalid", "The hunt query is wrong", "Atomic Red Team is unreliable", "The host was compromised"], a: 1, why: "The test is the known-good activity. If your query cannot see it, the query is the problem." },
+          { cat: "Purple team", q: "What must accompany any atomic test?", opts: ["A written scope, a host you own, and a cleanup step", "A second analyst", "An internet connection", "A signed change request only"], a: 0, why: "Unscoped technique execution on production is an incident you caused." },
+          { cat: "Reporting", q: "What does a hunt report need that analysts usually leave out?", opts: ["The tool used", "The queries, the window, and the counts reviewed", "The analyst's opinion of the attacker", "A screenshot of the SIEM"], a: 1, why: "Someone else has to be able to re-run the hunt and reach the same conclusion." },
+          { cat: "Reporting", q: "How should the verdict be phrased?", opts: ["Inconclusive but interesting", "True, false, or inconclusive, said plainly", "Requires further investigation", "Suspicious activity detected"], a: 1, why: "Hedged verdicts cannot be acted on. Say which of the three it is." },
+          { cat: "Operations", q: "What is the relationship between hunting and monitoring?", opts: ["They are the same job", "Hunts become detections, and monitoring runs them from then on", "Monitoring replaces hunting", "Hunting is only for senior analysts"], a: 1, why: "Every good detection started as a hunt. The loop is how a detection library grows." },
+          { cat: "Operations", q: "The same hypothesis has found nothing three times. What next?", opts: ["Run it a fourth time", "Write a new hypothesis", "Escalate to the SOC manager", "Close the hunt programme"], a: 1, why: "A repeatedly empty hypothesis is dead. Time spent re-running it is time not spent on a new question." }
+        ]
+      }
     },
 
     {
@@ -1245,18 +1290,62 @@ window.COURSE = {
       title: "SOC operations craft",
       blurb: "Tickets, handover, workbooks, the metrics that matter, and where automation actually fits.",
       soccer: "The unglamorous module that makes you easy to work with. That is worth more than it sounds.",
-      draft: true,
       lessons: [
-        L("A ticket a manager can read", "Reading", 10, null),
-        L("Escalation and handover notes", "Reading", 10, null),
-        L("Workbooks and lookups", "Reading", 10, null),
-        L("The metrics that matter", "Reading", 10, null),
-        L("SOAR playbooks and where automation fits", "Reading", 10, null),
-        L("How AI-assisted triage fails", "Reading", 9, null),
-        L("Build the dashboard", "Practice", 22, null)
+        L("A ticket a manager can read", "Reading", 10, [
+          { p: "The ticket is the work. If it is not in the ticket, it did not happen: not the check you ran, not the call you made, not the reason you closed it. Writing for the next reader is the skill, and the next reader is a tired analyst at 3am or an auditor in eight months." },
+          { ul: ["<strong>What happened</strong>: one sentence, no jargon, no tool names.", "<strong>What you checked</strong>: the queries, the lookups, the hosts, with results.", "<strong>What you decided</strong>: true positive, false positive, benign true positive, and why.", "<strong>What you did</strong>: contained, escalated, closed, with timestamps.", "<strong>What is open</strong>: anything the next person has to finish."] },
+          { code: "# a ticket body that stands on its own\nALERT: PowerShell encoded command on FIN-WS-014, 02:14 UTC\nWHAT:  svchost.exe spawned powershell.exe -enc <base64>\nCHECK: decoded the payload - it writes a run key pointing at C:\\Users\\Public\\a.exe\n       VirusTotal 0/70 on the hash (first submission 02:19 today)\n       no matching Sysmon network events from that host in 24h\nDECIDE: true positive, low confidence on intent, host is likely staged\nDID:    isolated FIN-WS-014 at 02:41, escalated to IR, owner notified\nOPEN:   other hosts with the same run key - search queued" },
+          { callout: { eyebrow: "The one thing to remember", p: "A closed ticket with no evidence is worse than an open ticket. The next analyst has to redo your work, and they will not trust the next one you close." } }
+        ]),
+        L("Escalation and handover notes", "Reading", 10, [
+          { p: "Escalation is a handover, not a complaint. The person taking it needs your facts, your uncertainty, and what you already did, in that order. Anything else and they start again from the top." },
+          { p: "A good handover note answers four questions: what do I believe, what am I unsure about, what have I already touched, and what do I need from you. Keep it to the facts you would want if you were the one picking it up." },
+          { code: "# handover\nBELIEVE:   FIN-WS-014 is staged for persistence, not yet executing\nUNSURE:    whether the run key has fired - no reboot since 02:14\nTOUCHED:   isolated host, no other changes, user informed\nNEED:      IR to image the host before it reboots; you to decide if the\n           user's mailbox needs a look - they clicked a link at 01:50" },
+          { p: "Say what you do not know. A handover that hides uncertainty gets the next analyst to a confident wrong conclusion faster, which is worse than no handover at all." }
+        ]),
+        L("Workbooks and lookups", "Reading", 10, [
+          { p: "A workbook is the team's memory: the indicators, the known-good, the quirks of this estate that are not written anywhere else. Without one, every analyst learns the same lessons by making the same mistakes." },
+          { ul: ["<strong>Known-good</strong>: the scanners, the backup agent, the vulnerability tool, the noisy admin script.", "<strong>Known-bad</strong>: indicators from confirmed incidents, with dates and a note on whether they are still live.", "<strong>Estate quirks</strong>: which subnet is the lab, which host is the jump box, whose laptop always trips the proxy rule.", "<strong>Contacts</strong>: who to call for which system, including out of hours."] },
+          { p: "Keep it dated and keep it reviewed. An undated known-good list becomes a false-negative machine: the exception you granted a year ago is now the thing hiding in plain sight." }
+        ]),
+        L("The metrics that matter", "Reading", 10, [
+          { p: "Most SOC metrics measure the queue, not the work. Ticket count tells you how busy you were. It does not tell you whether the SOC is getting better." },
+          { ul: ["<strong>Useful</strong>: detection coverage against the techniques that matter to you, mean time to detect, false-positive ratio per rule, percentage of alerts triaged within SLA, count of detections that came from hunts.", "<strong>Weak</strong>: raw alert volume, tickets closed per analyst, average handle time with no quality measure.", "<strong>Harmful alone</strong>: any metric that rewards closing fast, because it will be gamed by closing fast."] },
+          { p: "A rule with a 95% false-positive rate is a rule that trains your analysts to ignore it. Track the ratio per rule and either fix the rule or delete it. Deleting a bad rule is progress you can measure." }
+        ]),
+        L("SOAR playbooks and where automation fits", "Reading", 10, [
+          { p: "Automate the parts that are the same every time: enrich the IP, look up the hash, pull the user's manager, open the ticket, post to the channel. Leave the judgement to a person until the judgement is genuinely mechanical." },
+          { code: "# a playbook worth having\non phishing report:\n  extract urls and attachments\n  look up every url and hash\n  check sender domain age and reply-to mismatch\n  attach results to the ticket, set severity by score\n  if all clean and sender is internal -> route to L1 with a note\n  else -> assign to L1 with the enrichment attached" },
+          { p: "The failure mode is automating the decision, not the lookup. An automated close that is wrong costs more than an analyst's ten minutes, because nobody reviews it and the same mistake repeats silently." },
+          { callout: { eyebrow: "Test", p: "Every playbook needs a known-bad sample it must escalate and a known-good sample it must not. If you cannot test it, do not automate it." } }
+        ]),
+        L("How AI-assisted triage fails", "Reading", 9, [
+          { p: "A model summarising an alert is useful. A model closing one is not, until someone has measured its error rate on your data and accepts it. The failure modes are predictable, and knowing them is now part of the job." },
+          { ul: ["<strong>Confident and wrong</strong>: a fluent explanation for activity it has not actually verified.", "<strong>Stale knowledge</strong>: judging a new tool by what it saw in training, or inventing a verdict for a hash it cannot look up.", "<strong>Prompt injection</strong>: text inside a log line or an email body that tells the model what to conclude.", "<strong>Silent truncation</strong>: the summary omits the one line that mattered because it was at the bottom of a long alert.", "<strong>Automation bias</strong>: the analyst stops checking because the summary is usually right."] },
+          { p: "The rule that keeps this safe: the model may draft, and a person signs. Whatever the model says, the evidence in the ticket has to stand on its own, and the decision has to be traceable to something a human looked at." }
+        ]),
+        L("Build the dashboard", "Practice", 22, [
+          { p: "Three panels: alert volume by rule over seven days, top ten hosts by alert count, and false-positive ratio per rule. Then a workbook page and three tickets written to the standard above." },
+          { p: "Finally automate one enrichment step with a small script, and test it on one known-bad and one known-good indicator so you can show it does not just say yes." },
+          { p: "The dashboard is the artefact a hiring manager will ask about, so make the numbers mean something and be ready to explain what you would delete." }
+        ])
       ],
       practical: { slug: "soc-dashboard", title: "A dashboard and three tickets", min: 70, xp: 180, brief: "Build a SOC dashboard: alert volume by rule, top hosts, false-positive ratio. Write a workbook and three tickets, and automate one enrichment step with a small script.", steps: [{ t: "Build three panels", s: "Volume, hosts, FP ratio" }, { t: "Write the workbook", s: "Indicators and known-good" }, { t: "Write three tickets", s: "One per scenario" }, { t: "Automate one step", s: "Any small script" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Tickets", q: "What does a ticket need so the next analyst does not repeat your work?", opts: ["The tool you used", "The checks you ran with their results and the reason for your decision", "A severity score", "The user's phone number"], a: 1, why: "Evidence and reasoning are what make a ticket reusable. The rest is context." },
+          { cat: "Tickets", q: "You closed an alert as benign but did not record why. What is the real cost?", opts: ["None, it is closed", "The next analyst redoes the work and trusts your closures less", "A slower SLA", "The ticket reopens automatically"], a: 1, why: "An unexplained closure destroys the audit trail and the team's trust in closed tickets." },
+          { cat: "Handover", q: "What belongs in a handover note?", opts: ["Only the confirmed facts", "What you believe, what you are unsure about, what you changed, and what you need", "The full raw log export", "A recommendation to close"], a: 1, why: "Uncertainty is part of the handover. Hiding it produces confident wrong conclusions downstream." },
+          { cat: "Handover", q: "You isolated a host and are escalating. Which fact matters most to the next person?", opts: ["The hostname", "That the host is isolated and nothing else has been changed", "The time you started", "Which tool you used"], a: 1, why: "They must know the current state of the environment before they touch anything." },
+          { cat: "Workbook", q: "Why does an undated known-good list become dangerous?", opts: ["It gets too long", "An old exception can now be the thing hiding in plain sight", "It slows the SIEM", "Analysts stop reading it"], a: 1, why: "Exceptions age badly. Without dates and review, they become blind spots." },
+          { cat: "Metrics", q: "Which metric actually tells you the SOC is improving?", opts: ["Alerts per day", "False-positive ratio per rule", "Tickets closed per analyst", "Average handle time"], a: 1, why: "Per-rule ratios show which detections are working and which are training analysts to ignore them." },
+          { cat: "Metrics", q: "Why is 'average handle time' harmful as a standalone target?", opts: ["It is hard to measure", "It rewards closing fast, which gets gamed", "It ignores weekends", "It needs a SIEM licence"], a: 1, why: "Any metric that rewards speed alone will be met by going faster, not by working better." },
+          { cat: "Automation", q: "Which part of a phishing playbook is safest to automate?", opts: ["The final verdict", "The enrichment lookups and ticket updates", "The user notification wording", "The severity decision"], a: 1, why: "Lookups are mechanical and repeatable. The judgement about intent is where automation goes wrong quietly." },
+          { cat: "Automation", q: "What must every playbook have before you trust it?", opts: ["A known-bad sample it escalates and a known-good sample it does not", "A named owner", "An API key", "A weekly review"], a: 0, why: "Both directions must be tested, or you only know it says yes." },
+          { cat: "AI", q: "What is the safe division of labour with a model doing triage?", opts: ["The model decides and the analyst audits", "The model drafts and a person signs, with evidence in the ticket", "The model only formats text", "The model handles low-severity alerts alone"], a: 1, why: "Drafting is where models help. Signing is where accountability lives, and it must trace to something a human checked." }
+        ]
+      }
     },
 
     {
