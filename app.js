@@ -608,7 +608,7 @@ function videoPageLegacy() {
           </div>
           <div class="video-foot">
             ${v.file
-              ? `<a class="btn" href="lesson.html?m=${esc(m.slug)}&i=0">Open the lesson</a>`
+              ? `<a class="btn" href="${lessonUrl(m, 0)}">Open the lesson</a>`
               : `<button class="btn" disabled>Mark as complete</button>`}
             <a class="btn ghost" href="${modUrl(m)}">Back to the module</a>
             <span class="note">${v.file ? v.min + " min · narrated" : "Video not uploaded yet"}</span>
