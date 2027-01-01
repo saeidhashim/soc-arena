@@ -210,6 +210,8 @@ function startBannerFX() {
   });
 }
 
+const backHome = '<a class="backlink" href="index.html">← Home</a>';
+
 function topbar(active) {
   const nav = [
     ["learn", "Learn", "index.html"],
@@ -218,7 +220,6 @@ function topbar(active) {
     ["notes", "Your notes", "notes.html"]
   ];
   return `<header class="topbar"><canvas class="banner-fx" aria-hidden="true"></canvas><div class="topbar-inner">
-    <a class="brand" href="index.html">${SITE}</a>
     <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" data-k="${k}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
     <div class="bar-right">
       <span id="acct"><span class="me">SH</span></span>
@@ -617,6 +618,7 @@ function drawTest() {
   if (T.graded) return drawResult();
 
   page.innerHTML = `<div class="test-wrap">
+    <a class="backlink" href="module.html?m=${m.slug}">← Module ${m.num}</a>
     <div class="test-top">
       <span class="l">Module ${m.num} test · question ${i + 1} of ${m.test.questions.length}</span>
       <div class="dots">${m.test.questions.map((_, n) => `<i class="${n === i ? "on" : T.answers[n] != null ? "past" : ""}"></i>`).join("")}</div>
@@ -774,6 +776,7 @@ function practicePage() {
   const page = $("#page");
   const doneN = coreMods().filter(m => practicalDone(m.practical)).length;
   page.innerHTML = `
+    ${backHome}
     <div class="page-head"><div style="flex:1">
       <h1 class="sm">Practice</h1>
       <p class="sub">One per module · ${doneN} of ${coreMods().length} done</p>
@@ -799,6 +802,7 @@ function progressPage() {
   const passed = coreMods().filter(testPassed).length;
   const hoursDone = coreMods().reduce((a, m) => a + (m.hours * modPct(m) / 100), 0);
   page.innerHTML = `
+    ${backHome}
     <div class="page-head"><div style="flex:1">
       <h1 class="sm">How you're doing</h1>
       <p class="sub">${overallPct()}% of the course · ${totalDone()} of ${totalLessons()} lessons</p>
@@ -844,6 +848,7 @@ function notesPage() {
   const page = $("#page");
   const keys = Object.keys(S.notes);
   page.innerHTML = `
+    ${backHome}
     <div class="page-head"><div style="flex:1">
       <h1 class="sm">Your notes</h1>
       <p class="sub">${keys.length ? keys.length + (keys.length === 1 ? " note" : " notes") : "Notes you save on a lesson land here."}</p>
@@ -866,6 +871,7 @@ function pathPage() {
   const page = $("#page");
   const cp = currentPhase();
   page.innerHTML = `
+    ${backHome}
     <div class="page-head">
       <div style="flex:1">
         <h1>Your path</h1>
@@ -901,7 +907,7 @@ function authPage() {
   const page = $("#page");
   const on = window.Cloud && Cloud.ready();
 
-  const shell = (inner) => `<div style="max-width:460px;margin:40px auto 0">
+  const shell = (inner) => `${backHome}<div style="max-width:460px;margin:10px auto 0">
     <div class="card" style="padding:34px">
       
       ${inner}
