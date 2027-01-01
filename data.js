@@ -599,7 +599,7 @@ window.COURSE = {
         ]),
         L("Access control and data classification", "Reading", 10, [
           { p: "Two ideas that decide how bad a breach is. Access control models describe who can reach what: discretionary, mandatory, role-based, attribute-based. Most enterprise estates are role-based with a long tail of exceptions, and the exceptions are where incidents start." },
-          { p: "Data classification tells you what the data is worth: public, internal, confidential, restricted. The categories that matter in security work are PII (personal), PHI (health), PSI (payment) and intellectual property, because each carries a legal obligation once it leaks." },
+          { p: "Data classification tells you what the data is worth: public, internal, confidential, restricted. The categories that matter in security work are PII (personal), PHI (health), PCI (cardholder data) and intellectual property, because each carries a legal obligation once it leaks." },
           { callout: { eyebrow: "Why an L1 should care", p: "The same alert is a different severity depending on what the host holds. A workstation with a finance share is not the same as a lab machine, and the ticket should say so." } }
         ]),
         L("Build a Navigator layer", "Practice", 18, [
@@ -1386,7 +1386,7 @@ window.COURSE = {
         L("The scenario", "Reading", 10, [
           { p: "You are the analyst on shift. A Linux web server and a Windows workstation sit in your lab, Wazuh and Splunk are watching both, and the intrusion has already happened. The staged bundle that ships with this module replays it into your SIEM: real-looking events, in the order they occurred, starting the moment you begin." },
           { p: "Before the clock starts: snapshot both VMs, confirm the agents are reporting, and confirm your alerts fire on the sample event included in the bundle. An exercise where the detection pipeline was broken the whole time teaches you nothing." },
-          { code: "# confirm the pipeline before you start\n# on the Wazuh manager\ntail -f /var/ossec/logs/alerts/alerts.log\n\n# on the agent\nsudo systemctl status wazuh-agent\n\n# prove an alert arrives: replay the sample event shipped with the bundle\nsudo cat samples/alert-check.json >> /var/log/auth.log" },
+          { code: "# confirm the pipeline before you start\n# on the Wazuh manager\ntail -f /var/ossec/logs/alerts/alerts.log\n\n# on the agent\nsudo systemctl status wazuh-agent\n\n# prove an alert arrives: write one failed-login line the sshd decoder understands\nlogger -p authpriv.info 'Failed password for invalid user pipetest from 192.0.2.10 port 42222 ssh2'" },
           { p: "Rules: no hints during the three hours, notes in one file with timestamps, and every action you take recorded as if a colleague will review it. Because they will." }
         ]),
         L("Three hours on the clock", "Practice", 180, [
