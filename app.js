@@ -73,6 +73,8 @@ async function syncOnBoot(rerender) {
 const mods = () => COURSE.modules;
 const coreMods = () => COURSE.modules.filter(m => m.num >= 1);
 const getMod = (slug) => COURSE.modules.find(m => m.slug === slug);
+// Only modules with a real number are routed pages; M0 and stray slugs go home.
+const routable = (slug) => { const m = getMod(slug); return m && m.num >= 1 ? m : null; };
 const getModByNum = (n) => COURSE.modules.find(m => m.num === Number(n));
 const phase = (id) => COURSE.phases.find(p => p.id === id);
 const phaseMods = (id) => COURSE.modules.filter(m => m.phase === id);
@@ -350,6 +352,7 @@ if (typeof window !== "undefined" && !window.__fitBound) {
 /* ---------------- module ---------------- */
 function modulePage() {
   mount("learn");
+  if (params.get("m") && !routable(params.get("m"))) { location.replace("index.html"); return; }
   const m = getMod(params.get("m")) || currentModule();
   const pct = modPct(m);
   const page = $("#page");
@@ -465,6 +468,7 @@ function completeLesson(m, i, silent) {
 
 function lessonPage() {
   mount("learn");
+  if (params.get("m") && !routable(params.get("m"))) { location.replace("index.html"); return; }
   const m = getMod(params.get("m")) || currentModule();
   const i = Math.max(0, Math.min(m.lessons.length - 1, Number(params.get("l") || 0)));
   const l = m.lessons[i];
@@ -546,6 +550,7 @@ let T = null;
 
 function testPage() {
   mount("learn");
+  if (params.get("m") && !routable(params.get("m"))) { location.replace("index.html"); return; }
   const m = getMod(params.get("m")) || currentModule();
   const page = $("#page");
 
@@ -587,6 +592,7 @@ function drawTest() {
       </div>
       <div class="test-foot">
         <button class="btn" ${answered ? "" : "disabled"} onclick="App.next()">${i === m.test.questions.length - 1 ? "Finish" : "Next question"}</button>
+        ${answered ? "" : `<div style="font-size:13.5px;color:var(--ash);margin-top:10px">Pick an answer first.</div>`}
       </div>
     </div>
   </div>`;
