@@ -1494,7 +1494,7 @@ window.COURSE = {
         ["01:59", "Not on how clever the investigation was."],
         ["02:04", "That's the room. Next: the ticket."]
       ] },
-    { id: "v1", n: 1, title: "The TCP handshake in logs", module: 4, min: 2, file: "soc-arena-v1.mp4",
+    { id: "v1", n: 1, title: "The TCP handshake in logs", module: 4, min: 2, file: "soc-arena-v1b.mp4",
       chapters: [["00:00", "Three packets"], ["00:07", "The same three, as log lines"], ["00:21", "What is missing"], ["00:31", "What it means"], ["00:47", "Count them"], ["00:56", "The order that survives review"], ["01:19", "Flags first"], ["01:33", "Close"]],
       note: "What the three packets look like once a sensor has written them down.",
       script: [
