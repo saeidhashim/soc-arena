@@ -53,6 +53,9 @@ async function syncOnBoot(rerender) {
   renderAccount();
   Cloud.onChange(() => renderAccount());
   if (!u) return;
+  // A restored session arrives after the first render, so the account page would
+  // otherwise still show the signed-in form to someone who is already signed in.
+  if (document.body && document.body.dataset.page === "auth") rerender();
   try {
     const remote = await Cloud.pull();
     const empty = !remote || (!remote.lessons.length && !remote.tests.length && !remote.practicals.length && !remote.notes.length);
