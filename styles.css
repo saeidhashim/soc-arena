@@ -717,6 +717,7 @@ footer,.site-foot{color:#43434F;border-top:1px solid rgba(255,255,255,.06)}
 .result .score{color:#F2F2F7;font-weight:400}
 .result .verdict{color:#F2F2F7;font-weight:500}
 .steps .k{background:rgba(255,255,255,.06);color:#B7B7C4}
+.steps .k.done{background:rgba(255,206,0,.16);color:#FFCE00}
 .pill-state{background:rgba(255,255,255,.05);color:#9A9AA8}
 .mod-card.done{background:#0d0d13}
 .namerow input{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.13);color:#E6E6EC}
