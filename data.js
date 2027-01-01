@@ -423,19 +423,72 @@ window.COURSE = {
       title: "Search and SPL craft",
       blurb: "Thirty drills against your own machine data, then a three-panel dashboard.",
       soccer: "This is the module people quit. Do the drills, they are the job.",
-      draft: true,
       lessons: [
-        L("Search anatomy and time modifiers", "Reading", 12, null),
-        L("Fields, table and rename", "Reading", 10, null),
-        L("stats with count, dc and values", "Reading", 12, null),
-        L("eval and rex", "Reading", 12, null),
-        L("transaction and eventstats", "Reading", 11, null),
-        L("tstats and the index-time trade", "Reading", 10, null),
-        L("Thirty SPL drills", "Practice", 30, null),
-        L("Three-panel dashboard", "Practice", 20, null)
+        L("Search anatomy and time modifiers", "Reading", 12, [
+          { p: "Every SPL search is a pipeline. The first term is the search itself: index, sourcetype, and the filter. Everything after a pipe takes the previous result and does something to it. Read left to right, one stage at a time." },
+          { p: "Time is the first thing you constrain, not the last. It is the cheapest filter there is, because it decides which data gets touched at all." },
+          { code: "index=main sourcetype=WinEventLog:Security EventCode=4625 earliest=-24h latest=now\n| stats count by Account_Name\n| sort -count" },
+          { ul: ["<strong>earliest / latest</strong>: absolute or relative. `-24h@h` snaps to the top of the hour.", "<strong>-7d@d</strong>: seven days ago at midnight. The @ snaps, and it changes the result more than people expect.", "<strong>now()</strong>: the search start time, fixed for the life of the search."] },
+          { callout: { eyebrow: "The one thing to remember", p: "Constrain time and index first. A search that starts with a wildcard over all time is a machine for making you wait." } }
+        ]),
+        L("Fields, table and rename", "Reading", 10, [
+          { p: "Fields are what you filter and report on. `table` picks columns, `rename` relabels them, `fields` keeps or drops them. The order matters: filtering before you rename keeps the search readable, and dropping fields early makes the rest faster." },
+          { code: "index=main sourcetype=linux:auth\n| fields _time, user, src_ip, action\n| rename user as account, src_ip as source\n| where action=\"failure\"\n| table _time, account, source" },
+          { p: "Two rules that save time: use `table` when you want to read the output, and use `fields` when you want speed. `fields - _raw` on a big search can halve the time because the raw text never leaves the index." }
+        ]),
+        L("stats with count, dc and values", "Reading", 12, [
+          { p: "`stats` collapses many rows into fewer rows. It is the workhorse of every dashboard and every hunt." },
+          { ul: ["<strong>count</strong>: how many events.", "<strong>dc(field)</strong>: distinct count, which is how you ask 'how many different users'.", "<strong>values(field)</strong>: the actual list of distinct values, which is how you ask 'which users'.", "<strong>sum / avg / max</strong>: on numeric fields, for volume questions."] },
+          { code: "index=main sourcetype=WinEventLog:Security EventCode=4625 earliest=-24h\n| stats count, dc(src) as sources, values(Account_Name) as accounts by ComputerName\n| where count > 20\n| sort -count" },
+          { callout: { eyebrow: "Triage use", p: "`dc()` is the number that turns an alert into a sentence: one account or forty, one source or a botnet." } }
+        ]),
+        L("eval and rex", "Reading", 12, [
+          { p: "`eval` creates or changes a field using an expression. It is how you compute something the log did not give you: a ratio, a bucket, a cleaned-up string, a risk score." },
+          { code: "index=main sourcetype=linux:auth\n| eval hour=strftime(_time, \"%H\")\n| eval is_night=if(hour<6 OR hour>22, 1, 0)\n| stats count by user, is_night\n| eval risk=if(is_night=1 AND count>5, \"high\", \"normal\")" },
+          { p: "`rex` pulls a value out of a raw string when no field extraction exists. Use it when you need one specific thing out of a message, and keep the regex as tight as you can." },
+          { code: "index=main sourcetype=linux:auth\n| rex field=_raw \"Failed password for (?<user>\\\\w+) from (?<src>\\\\d+\\\\.\\\\d+\\\\.\\\\d+\\\\.\\\\d+)\"\n| stats count by user, src" },
+          { callout: { eyebrow: "Order of operations", p: "eval runs after the search and before stats only if you put it there. Position in the pipeline is the whole game." } }
+        ]),
+        L("transaction and eventstats", "Reading", 11, [
+          { p: "`transaction` groups events that belong together: same session id, same user within a time window, a login and the logout that follows. It is how you build a story out of separate lines." },
+          { code: "index=main sourcetype=linux:auth\n| transaction user maxspan=10m\n| where eventcount > 5\n| table _time, user, eventcount, duration" },
+          { p: "`eventstats` is the quiet one that matters: it adds a summary back onto every row, so you can compare each event to the group it belongs to. 'This login is unusual for this user' is an eventstats question." },
+          { code: "index=main sourcetype=WinEventLog:Security EventCode=4624\n| eventstats dc(src) as sources by Account_Name\n| where sources > 3\n| table _time, Account_Name, src, sources" },
+          { p: "Use transaction sparingly on large data: it holds events in memory to group them. When you only need counts, stats does the same job faster." }
+        ]),
+        L("tstats and the index-time trade", "Reading", 10, [
+          { p: "`tstats` searches the index's own metadata instead of the raw events. It is dramatically faster because it never touches the raw text, and it can only answer questions about fields that were indexed." },
+          { code: "| tstats count where index=main by sourcetype, host\n| sort -count" },
+          { p: "The trade is fixed at index time: if a field was not indexed, tstats cannot see it. That is why the choice of what to index at collection time is a detection decision, not an admin decision." },
+          { callout: { eyebrow: "When to reach for it", p: "Dashboards and volume questions: tstats. Anything that needs the raw event text: a normal search." } }
+        ]),
+        L("Thirty SPL drills", "Practice", 30, [
+          { p: "Thirty queries against your own machine data, in rising order of difficulty. Do them in one sitting; the point is muscle memory, not perfection." },
+          { ul: ["1-10: search, filter, table, sort, head. Find every failed logon for one account.", "11-20: stats, dc, values, eval, rex. Count failures per account, per hour, and list the sources.", "21-30: transaction, eventstats, tstats, subsearches. Build a login session, then compare each login to that user's normal."] },
+          { p: "Keep each answer in your notes file. By the end you have a personal SPL cookbook, which is worth more than any cheat sheet because every line is one you wrote against your own data." }
+        ]),
+        L("Three-panel dashboard", "Practice", 20, [
+          { p: "Build a dashboard with three panels: logons by user, failed logons over time, and new services. Not because those are the best panels, but because they cover the three shapes a panel can have: a table, a timechart and a single value." },
+          { code: "<dashboard>\n  <panel><title>Logons by user</title>\n    <query>index=main EventCode=4624 | stats count by Account_Name</query></panel>\n  <panel><title>Failed logons</title>\n    <query>index=main EventCode=4625 | timechart count</query></panel>\n  <panel><title>New services</title>\n    <query>index=main EventCode=7045 | stats count by Service_Name</query></panel>\n</dashboard>" },
+          { p: "Then use it for a week. A dashboard nobody opens is decoration; the test is whether it answered a question you actually had." }
+        ])
       ],
       practical: { slug: "spl-drills", title: "Thirty drills, then a dashboard", min: 90, xp: 220, brief: "Thirty queries against your own data, then a dashboard with logons by user, failed logons and new services.", steps: [{ t: "Drills 1 to 10", s: "Search, filter, table" }, { t: "Drills 11 to 20", s: "stats, eval, rex" }, { t: "Drills 21 to 30", s: "tstats, transaction" }, { t: "Build the dashboard", s: "Three panels" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Search", q: "What does `earliest=-24h@h` mean?", opts: ["Exactly 24 hours ago", "24 hours ago snapped to the start of that hour", "Midnight today", "The search start time"], a: 1, why: "The @h snaps to the hour boundary. The snap changes results more than people expect." },
+          { cat: "Search", q: "Which part of a search is applied first?", opts: ["The last pipe", "The base search (index, sourcetype, filters, time)", "stats", "table"], a: 1, why: "The pipeline runs left to right; the base search decides what data enters it." },
+          { cat: "Fields", q: "Which command makes a search faster by dropping unneeded fields?", opts: ["table", "fields", "rename", "sort"], a: 1, why: "`fields` limits what travels down the pipeline. `table` formats output but still carries data." },
+          { cat: "stats", q: "Which function tells you how many different users were involved?", opts: ["count", "dc(Account_Name)", "values(Account_Name)", "sum"], a: 1, why: "dc is distinct count. values lists them, which is useful but not a number." },
+          { cat: "stats", q: "You need the actual list of accounts that failed, not just how many. Use:", opts: ["count", "dc()", "values()", "avg()"], a: 2, why: "values() returns the distinct list, which is what you paste into a ticket." },
+          { cat: "eval", q: "What does eval do?", opts: ["Filters events", "Creates or changes a field using an expression", "Sorts results", "Renames an index"], a: 1, why: "eval computes new field values; where filters, sort orders." },
+          { cat: "eval", q: "When no field exists for a value buried in raw text, which command extracts it?", opts: ["eval", "rex", "stats", "table"], a: 1, why: "rex applies a regex to a field and names the capture group." },
+          { cat: "Grouping", q: "Which command groups related events into one row, such as a login and its logout?", opts: ["stats", "transaction", "eval", "dedup"], a: 1, why: "transaction groups by a key within a maxspan. stats aggregates but does not preserve the sequence." },
+          { cat: "Grouping", q: "What does eventstats add?", opts: ["A summary of the whole result set onto every row", "A new index", "A time filter", "A deduplicated list"], a: 0, why: "eventstats lets each row compare itself to its group, which is how you spot unusual events." },
+          { cat: "tstats", q: "Why is tstats fast, and what is its limit?", opts: ["It caches results; it cannot filter", "It reads index metadata; it only sees indexed fields", "It uses the GPU; it needs a licence", "It samples data; results are approximate"], a: 1, why: "It never touches raw text, so it is fast and limited to what was indexed at collection time." }
+        ]
+      }
     },
 
     {
@@ -443,19 +496,66 @@ window.COURSE = {
       title: "Wazuh, the open-source SIEM and XDR",
       blurb: "Manager, agent, indexer, dashboard. The tool that actually alerts on your laptop.",
       soccer: "Wazuh is the tightest fit on 16 GB. Read the sizing note before you install.",
-      draft: true,
       lessons: [
-        L("Manager, agent, indexer, dashboard", "Reading", 12, null),
-        L("Decoders and rules", "Reading", 12, null),
-        L("CDB lists and lookups", "Reading", 9, null),
-        L("File integrity monitoring", "Reading", 10, null),
-        L("Security configuration assessment", "Reading", 9, null),
-        L("Active response, used carefully", "Reading", 9, null),
-        L("Tune a noisy rule without blinding yourself", "Reading", 11, null),
-        L("Enrol the Windows host", "Practice", 20, null)
+        L("Manager, agent, indexer, dashboard", "Reading", 12, [
+          { p: "Wazuh is four pieces, and knowing which piece does what saves hours of confusion. The <strong>agent</strong> runs on the endpoint, reads its logs and watches its files. The <strong>manager</strong> receives, decodes and applies rules. The <strong>indexer</strong> stores the alerts. The <strong>dashboard</strong> is the web interface over the indexer." },
+          { p: "The all-in-one install puts all four on one VM, which is why it wants 4 vCPU and 8 GB. On your laptop that is the biggest single consumer in the course, so it gets the Ubuntu VM and nothing else runs there during the practical." },
+          { code: "# the pieces, and what breaks when each is down\nagent   down -> no data from that host, dashboard shows a disconnected agent\nmanager down -> agents queue and replay, no new alerts\nindexer down -> alerts exist but nothing is searchable\ndashboard down -> data is fine, you just cannot see it" },
+          { callout: { eyebrow: "Sizing note", p: "8 GB for Wazuh, 4 GB for the Windows VM, 2 GB for Kali is 14 GB and will crawl. Run the agent on your real Windows host instead of a Windows VM, and boot Kali only when attacking." } }
+        ]),
+        L("Decoders and rules", "Reading", 12, [
+          { p: "A <strong>decoder</strong> turns a log line into fields. A <strong>rule</strong> decides whether those fields mean something, and at what level. Two stages, in that order, and a rule cannot fire on a field the decoder never produced." },
+          { code: "<decoder name=\"myapp-login\">\n  <program_name>myapp</program_name>\n  <regex>user=(\\S+) src=(\\S+) result=(\\S+)</regex>\n  <order>user, src, result</order>\n</decoder>\n\n<rule id=\"100010\" level=\"10\">\n  <decoded_as>myapp-login</decoded_as>\n  <field name=\"result\">failure</field>\n  <description>MyApp: failed login</description>\n  <mitre><id>T1110</id></mitre>\n</rule>" },
+          { p: "The level is the important number: it decides whether the alert is noise, a notification, or something that should page someone. Most tuning is level adjustment, not rule deletion." },
+          { p: "Wazuh ships thousands of rules for common software. Before you write one, search the ruleset: the odds are somebody already wrote the rule you need, with the decoder already tested." }
+        ]),
+        L("CDB lists and lookups", "Reading", 9, [
+          { p: "A CDB list is a plain text file of values that rules can check against: known-bad IPs, allowed admin accounts, approved software. It is how you make a rule say 'this, unless it is on the approved list'." },
+          { code: "# /var/ossec/etc/lists/soc-blocklist\nexport BLOCKED\n203.0.113.44:\n198.51.100.9:\n\n<rule id=\"100020\" level=\"12\">\n  <if_sid>5710</if_sid>\n  <list field=\"srcip\" lookup=\"not_found\">etc/lists/soc-blocklist</list>\n  <description>SSH from a blocklisted address</description>\n</rule>" },
+          { p: "This is also where threat intel lands: M17 has you feed two indicators from your enrichment work into a CDB list and watch the rule start firing." }
+        ]),
+        L("File integrity monitoring", "Reading", 10, [
+          { p: "FIM watches files and tells you when they change: content, permissions, owner, size, hash. Point it at the things an attacker would touch and ignore the things that change constantly by design." },
+          { code: "<syscheck>\n  <directories check_all=\"yes\">/etc</directories>\n  <directories check_all=\"yes\">/usr/bin,/usr/sbin</directories>\n  <directories check_all=\"yes\">C:\\\\Windows\\\\System32\\\\drivers\\\\etc</directories>\n  <ignore>/etc/mtab</ignore>\n  <frequency>300</frequency>\n</syscheck>" },
+          { p: "The value is the baseline. A change to /etc/passwd at 2am with no package install behind it is a finding; the same change during a patch window is not. Without a baseline, every change is noise." }
+        ]),
+        L("Security configuration assessment", "Reading", 9, [
+          { p: "SCA checks a host against a hardening policy and scores it: password policy, SSH settings, unnecessary services, file permissions. It is the part of Wazuh that prevents incidents rather than detecting them." },
+          { p: "For an L1 it is useful in two ways. It gives you a defensible list of what to fix on a host, and it gives you context during triage: a host that scores 40% on hardening is a different risk from one at 90%." },
+          { code: "# the score, and the checks that failed\nsca.control.passed: false\nsca.check.title: Ensure SSH root login is disabled\nsca.check.result: failed" }
+        ]),
+        L("Active response, used carefully", "Reading", 9, [
+          { p: "Active response lets Wazuh take an action on a host when a rule fires: block an IP with the firewall, kill a process, disable an account. It is powerful and it is the fastest way to cause an outage." },
+          { p: "The rules of using it: only inside your own lab at first, only for behaviours you are certain about, always with a timeout so the block expires, and never on a rule you have not watched fire correctly for a week." },
+          { callout: { eyebrow: "Default", p: "Alert, do not act, until you have watched the rule for a week. An automated block on a bad rule is a self-inflicted outage." } }
+        ]),
+        L("Tune a noisy rule without blinding yourself", "Reading", 11, [
+          { p: "Every Wazuh install starts loud. The instinct is to disable the noisy rule; the correct move is to narrow it. Disabling loses the detection, narrowing keeps it and removes the noise." },
+          { ul: ["<strong>Narrow the source</strong>: only fire for hosts or users where the behaviour is unusual.", "<strong>Add an exception list</strong>: a CDB list of known-good scanners, backup accounts, monitoring hosts.", "<strong>Raise the threshold</strong>: fire on the fifth failure, not the first.", "<strong>Lower the level</strong>: keep the event, stop it interrupting anyone.", "<strong>Only then</strong> consider disabling, and write down why and when to revisit."] },
+          { p: "Whatever you change, record it: rule id, what you changed, why, and what would make you undo it. Six months later that note is the difference between a tuned ruleset and a mystery." }
+        ]),
+        L("Enrol the Windows host", "Practice", 20, [
+          { p: "Install the agent on your real Windows machine, point it at the manager, and enable the Security channel and Sysmon. Then prove it: create a user, install a service, and watch both appear as alerts." },
+          { code: "# on the manager\n/var/ossec/bin/manage_agents    # add agent, copy the key\n\n# on Windows, elevated\nmsiexec.exe /i wazuh-agent.msi WAZUH_MANAGER=\"192.168.56.10\"\nNET START WazuhSvc\n\n# in ossec.conf on Windows\n<localfile><location>Security</location>\n  <log_format>eventchannel</log_format></localfile>" },
+          { p: "If the dashboard shows the agent as disconnected, the two usual causes are the key not matching and a firewall between the agent and the manager on 1514/1515." }
+        ])
       ],
       practical: { slug: "wazuh-enrol", title: "Five detections, one triage", min: 80, xp: 200, brief: "Wazuh all-in-one in the Ubuntu VM, the Windows host enrolled with Sysmon, five built-in detections triggered on purpose, one alert triaged end to end.", steps: [{ t: "Install Wazuh all-in-one", s: "4 vCPU, 8 GB" }, { t: "Enrol the Windows host", s: "Agent plus Sysmon" }, { t: "Trigger five detections", s: "On purpose, in the lab" }, { t: "Triage one end to end", s: "Write the note" }] },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "Architecture", q: "Which Wazuh component stores the alerts?", opts: ["Agent", "Manager", "Indexer", "Dashboard"], a: 2, why: "The indexer stores. The manager decodes and applies rules, the dashboard only reads." },
+          { cat: "Architecture", q: "The dashboard shows an agent as disconnected. What breaks?", opts: ["Nothing, data still arrives", "That host sends no data, so its alerts stop silently", "The indexer stops", "All rules stop"], a: 1, why: "A disconnected agent means no telemetry from that host. The rest of the estate keeps working, which is what makes it easy to miss." },
+          { cat: "Rules", q: "What turns a raw log line into fields?", opts: ["A rule", "A decoder", "A CDB list", "The dashboard"], a: 1, why: "Decoders extract fields; rules then decide whether those fields matter and at what level." },
+          { cat: "Rules", q: "A rule cannot fire because a field is missing. What do you check first?", opts: ["The rule level", "Whether the decoder produced that field", "The indexer disk space", "The agent version"], a: 1, why: "No field means the decoder did not match. Fix the decode before touching the rule." },
+          { cat: "Rules", q: "What does a rule's level control?", opts: ["How fast it runs", "Whether the alert is noise, a notification, or something that pages someone", "How long data is kept", "Which agent it applies to"], a: 1, why: "Level is the escalation dial. Most tuning is adjusting level rather than deleting rules." },
+          { cat: "Lists", q: "What is a CDB list for?", opts: ["Storing logs", "Checking a field against a list of known values such as blocklisted IPs", "Encrypting agent traffic", "Scoring host hardening"], a: 1, why: "CDB lists are lookup files that rules match against, which is how you add context like blocklists or approved accounts." },
+          { cat: "FIM", q: "What makes a file integrity alert meaningful?", opts: ["Any change at all", "A baseline plus context: who changed it, when, and whether a package install explains it", "Only changes to binaries", "The file size"], a: 1, why: "Without a baseline and context, every change is noise. With them, a change to /etc/passwd at 2am is a finding." },
+          { cat: "SCA", q: "What does a low SCA score tell you during triage?", opts: ["The host is compromised", "The host is poorly hardened, so the same finding carries more risk", "The agent is offline", "The ruleset is old"], a: 1, why: "SCA is context, not proof. A poorly hardened host raises the stakes of an otherwise minor finding." },
+          { cat: "Response", q: "When should active response be enabled on a rule?", opts: ["Immediately, it is the point of the tool", "After watching the rule fire correctly for a week, with a timeout on the action", "Only for level 15 rules", "Never"], a: 1, why: "An automated block on a badly tuned rule is a self-inflicted outage. Watch first, then act, always with expiry." },
+          { cat: "Tuning", q: "A rule fires 400 times a day on backup accounts. Best first move?", opts: ["Disable the rule", "Add an exception list for the backup accounts", "Raise the rule level", "Delete the alerts"], a: 1, why: "Narrow, do not disable. An exception keeps the detection for everyone else while removing the noise." }
+        ]
+      }
     },
 
     {
