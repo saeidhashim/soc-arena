@@ -739,3 +739,27 @@ footer,.site-foot{color:#43434F;border-top:1px solid rgba(255,255,255,.06)}
 .modal-row{display:flex;gap:10px;justify-content:flex-end}
 .btn.danger{background:rgba(255,120,120,.14);border:1px solid rgba(255,120,120,.4);color:#FFB4B4}
 .btn.danger:hover{background:rgba(255,120,120,.22);border-color:rgba(255,120,120,.6)}
+
+/* ---------- banner motion (replaces the badge) + controls that stay readable over it ---------- */
+.topbar{overflow:hidden}
+.topbar .banner-fx{
+  position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);
+}
+.topbar-inner{position:relative;z-index:1}
+.brand{text-shadow:0 1px 14px rgba(4,4,6,.95),0 0 2px rgba(4,4,6,.9)}
+.nav a{
+  padding:7px 11px;border-radius:8px;border-bottom:1px solid transparent;
+  background:rgba(4,4,6,.55);
+  -webkit-backdrop-filter:blur(8px) saturate(120%);
+  backdrop-filter:blur(8px) saturate(120%);
+}
+.nav a:hover{background:rgba(4,4,6,.7)}
+.nav a.on{border-bottom-color:rgba(255,255,255,.28)}
+.bar-right .chip,.bar-right .me,.bar-right .btn.ghost,.bar-right .btn.quiet{
+  -webkit-backdrop-filter:blur(9px) saturate(120%);
+  backdrop-filter:blur(9px) saturate(120%);
+  background:rgba(6,6,10,.55);
+}
+@media (prefers-reduced-motion:reduce){ .topbar .banner-fx{opacity:.5} }
