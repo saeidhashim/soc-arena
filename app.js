@@ -252,10 +252,12 @@ function fitHome() {
   const el = document.getElementById("homefit");
   if (!el) return;
   el.style.zoom = "";
-  const top = el.getBoundingClientRect().top;
-  const avail = window.innerHeight - top - 6;
-  const h = el.getBoundingClientRect().height;
-  if (avail > 240 && h > avail) el.style.zoom = Math.max(0.68, avail / h).toFixed(3);
+  const fits = () => document.documentElement.scrollHeight <= window.innerHeight + 1;
+  if (fits()) return;
+  for (let z = 0.99; z >= 0.68; z -= 0.01) {
+    el.style.zoom = z.toFixed(2);
+    if (fits()) return;
+  }
 }
 if (typeof window !== "undefined" && !window.__fitBound) {
   window.__fitBound = true;
