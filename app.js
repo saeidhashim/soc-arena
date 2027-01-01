@@ -317,7 +317,7 @@ function home() {
 
         <div class="card">
           <div class="card-head"><h2>Five phases, one at a time</h2><span class="note">${overallPct()}% done</span></div>
-          <div class="rows">
+          <div class="rows phases">
             ${COURSE.phases.map(p => {
               const list = phaseMods(p.id);
               const lessons = list.reduce((a, x) => a + x.lessons.length, 0);
@@ -326,8 +326,7 @@ function home() {
               const modsDone = list.filter(x => modPct(x) === 100).length;
               return `<a class="row" href="path.html#phase-${p.id}">
                 <span class="num">${String(p.id).padStart(2, "0")}</span>
-                <span><span class="name">${esc(p.name)}</span><div class="small">${list.length} modules · ${lessons} lessons</div></span>
-                <span class="bar"><i style="width:${pct}%"></i></span>
+                <span><span class="name">${esc(p.name)}</span><div class="small">${list.length} modules</div></span>
                 <span class="count">${modsDone}/${list.length}</span>
                 <span class="chev">›</span>
               </a>`;
@@ -345,7 +344,7 @@ function fitHome() {
   const el = document.getElementById("homefit");
   if (!el) return;
   el.style.zoom = "";
-  const fits = () => document.documentElement.scrollHeight <= window.innerHeight + 1;
+  const fits = () => document.documentElement.scrollHeight <= window.innerHeight - 18;
   if (fits()) return;
   for (let z = 0.99; z >= 0.68; z -= 0.01) {
     el.style.zoom = z.toFixed(2);
