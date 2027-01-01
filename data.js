@@ -1,0 +1,602 @@
+/* SOC Arena — course data
+   One file, plain objects. Add lessons here and every page picks them up. */
+
+const L = (t, kind, min, body) => ({ t, kind, min, body: body || null });
+
+window.COURSE = {
+  site: "SOC Arena",
+  tagline: "SOC Analyst Course",
+  version: "0.1",
+  phases: [
+    { id: 1, name: "Foundations", note: "How a SOC runs, your own lab, your own logs in a SIEM, and the networking and OS logging every alert is read from.", from: 1, to: 4 },
+    { id: 2, name: "Tooling and detection", note: "Your own SIEM, SPL, Wazuh, ATT&CK, and writing detections that hold up.", from: 5, to: 9 },
+    { id: 3, name: "Alert families", note: "The six alert types an L1 actually gets: phishing, network, web, Windows, Linux, malware.", from: 10, to: 15 },
+    { id: 4, name: "IR and operations", note: "Running an incident, threat intel, hunting, and the paperwork that gets you trusted.", from: 16, to: 19 },
+    { id: 5, name: "Capstone and readiness", note: "Two investigations under time pressure, then the interview and the portfolio.", from: 20, to: 22 }
+  ],
+
+  modules: [
+    {
+      num: 0, id: "m0", slug: "orientation", phase: 0, hours: 2,
+      title: "Orientation and the diagnostic",
+      blurb: "How the course works, what the gate is, and a 20-minute diagnostic that switches off the modules you can skip.",
+      soccer: "Two minutes here saves you two weeks later. The diagnostic is not a test, it is a shortcut.",
+      lessons: [
+        L("How this course runs", "Reading", 8, [
+          { p: "Every module has the same shape: lessons, one practical, one test. The test gates the next module, so nothing later assumes something earlier you skipped." },
+          { p: "The whole course is built on one idea: you learn an alert by reading the log that produced it, then reproducing it yourself. Reading only gets you the vocabulary." },
+          { callout: { eyebrow: "The one thing to remember", p: "Nothing here is passive. Every module ends with you doing the thing on your own machine." } },
+          { h: "The three habits" },
+          { ul: ["One notes file per module. Not per lesson, per module.", "One screenshot folder per module, numbered in the order you took them.", "Whenever something breaks, write one line: what I expected, what happened. That line is the bug report and the memory."] },
+          { p: "The practicals assume one Windows laptop with 16 GB of RAM and no paid subscriptions. If a tool wants a licence, the course either replaces it with a free one or shows the workaround." },
+          { callout: { eyebrow: "Safety rule", p: "No live malware on your machine at any point. Attack practicals run only inside a host-only network, and every VM gets a clean snapshot before you touch it." } }
+        ]),
+        L("The tool list, in install order", "Reading", 7, [
+          { p: "You install eight things across the whole course, and only two of them in the first week: VirtualBox and Splunk Enterprise Free." },
+          { ul: ["M1: VirtualBox, Splunk Free, Ubuntu Server, Kali, Windows 11 evaluation.", "M2: Sysmon with the SwiftOnSecurity config.", "M4 and M11: Wireshark.", "M7: Wazuh all-in-one.", "M9: Sigma and sigmatools.", "M10 and M15: free accounts on VirusTotal, urlscan.io and Hybrid Analysis."] },
+          { p: "Nothing on that list costs money. Splunk Free caps you at 500 MB a day and no alerting, which is exactly enough for search practice, and Wazuh is the thing that actually alerts on your laptop." }
+        ]),
+        L("Take the diagnostic", "Practice", 20, [
+          { p: "Twenty minutes, four areas: networking, Windows, Linux, and the command line. It scores you per area and switches off the modules you can prove you already know." },
+          { p: "Anything it flags comes with a refresher of 10 to 30 minutes, taken just before the module that needs it. Not all at the front, where you would forget it." },
+          { callout: { eyebrow: "How to take it", p: "Answer what you actually know, not what you half-remember. A wrong guess here costs you a module you needed." } }
+        ])
+      ],
+      practical: {
+        slug: "diagnostic", title: "The 20-minute diagnostic", min: 20, xp: 120,
+        brief: "Four short sections. Answer honestly, then the course switches off what you can skip and links the refreshers you need.",
+        steps: [
+          { t: "Networking", s: "Ports, DNS, what a 5-tuple is" },
+          { t: "Windows", s: "Event log basics, processes, services" },
+          { t: "Linux", s: "Permissions, logs, process control" },
+          { t: "Command line", s: "Find a file, read a log, filter output" }
+        ],
+        terminal: "$ course diagnostic --start\n> section 1 of 4: networking\n> 6 questions, no timer, no penalty for 'not sure'\n\n# the result sets your track:\n# any area above 80% switches off the refresher\n# any area below 50% unlocks a refresher before the module",
+        good: "A track list that says, per module, take it or skip test it. Keep that list, it is your plan for week one.",
+        hint: "If you are not sure about an answer, pick 'not sure'. The diagnostic is the only place in this course where 'not sure' is the useful answer."
+      },
+      test: { count: 0, pass: 80, questions: [] }
+    },
+
+    {
+      num: 1, id: "m1", slug: "inside-the-soc", phase: 1, hours: 8,
+      title: "Inside the SOC, your lab, and your first search",
+      blurb: "What a shift actually looks like, then you build the lab and put your own logs into a SIEM on day one.",
+      soccer: "Two hours of setup, then you never set anything up again. Nothing here you can't undo with a snapshot.",
+      lessons: [
+        L("What a SOC actually does", "Reading", 10, [
+          { p: "A security operations centre is a room full of people whose job is to notice. Everything else, the tools, the dashboards, the escalation matrix, exists to make noticing faster and to make the noticing provable afterwards." },
+          { p: "The work is not hunting hackers all day. It is a queue of alerts, each one already generated by a rule somebody wrote, and your job is to decide in a few minutes whether this one is real, and if it is, who needs to know and how fast." },
+          { h: "The tiers" },
+          { ul: ["<strong>L1 triage.</strong> Takes the queue. Decides true or false positive, gathers the context, escalates or closes. This is the job you are training for.", "<strong>L2 investigation.</strong> Takes escalations. Goes deeper, correlates across sources, decides containment with the client or the IT team.", "<strong>L3 and detection engineering.</strong> Writes the rules, hunts, and fixes the things that made L1 slow."] },
+          { p: "The number that matters most at L1 is time to detect. An alert that sits in the queue for six hours is worth much less than the same alert handled in ten minutes, and most of that difference is process, not skill." },
+          { callout: { eyebrow: "The one thing to remember", p: "An L1 is judged on the quality of the decision and the note that explains it, not on how clever the investigation was." } }
+        ]),
+        L("Tiers, escalation and the ticket", "Reading", 10, [
+          { p: "Every alert becomes a ticket, and the ticket is the product. A ticket that says 'suspicious login, escalated' is useless to the person who picks it up next. One that says what happened, what you checked, what you ruled out and what you could not, is the whole job done." },
+          { h: "What goes in a triage note" },
+          { ul: ["What triggered it, in one line, with the rule name.", "What the evidence says: the actual log lines, the host, the user, the time.", "What you checked and ruled out.", "What you could not check, and why.", "The verdict: benign, suspicious, malicious, and the severity."] },
+          { p: "Severity drives the SLA. A critical alert in a 15-minute SLA is not more urgent because the word is scarier, it is urgent because the damage is already happening. Learn the matrix your SOC uses and follow it, even when you disagree." },
+          { callout: { eyebrow: "Rule of thumb", p: "If your note cannot be understood by someone who was not there, it is not finished." } }
+        ]),
+        L("What a shift looks like, hour by hour", "Reading", 8, [
+          { p: "Shifts run 24/7 in most SOCs, which means handover is a real skill. The outgoing analyst tells the incoming one what is still open, what is expected to fire, and what is being watched but not yet escalated." },
+          { ul: ["Start of shift: read the handover, check the queue, check the open tickets.", "Through the shift: work the queue oldest-first inside SLA, newest-first if volume is spiking.", "End of shift: write the handover. Open tickets, anything unusual, anything you changed."] },
+          { p: "Two metrics you will hear constantly: MTTD, mean time to detect, and MTTR, mean time to respond. Both are measured from the moment the event happened, not from the moment the alert fired, which is why collection latency matters so much." }
+        ]),
+        L("Build the lab", "Practice", 20, [
+          { p: "Four machines: an Ubuntu Server for the SIEM work later, a Kali box as the attacker, a Windows 11 evaluation as the victim, and your own laptop as the analyst station. All of it inside VirtualBox, all of it on a host-only network." },
+          { p: "Host-only means the VMs can talk to each other and to your laptop, and cannot reach the internet. That single setting is what makes the attack practicals safe to run." },
+          { code: "# in VirtualBox, for every VM:\nSettings > Network > Adapter 1 > Attached to: Host-only Adapter\n\n# then, before you do anything else:\nMachine > Take Snapshot > name it 'clean'" },
+          { callout: { eyebrow: "Snapshot before anything", p: "A clean snapshot is the difference between a broken lab and a broken evening. Take one now, and again before every practical that attacks something." } }
+        ]),
+        L("Prove the lab is isolated", "Practice", 8, [
+          { p: "Before you trust the lab, prove it cannot reach the internet. From inside each VM, try to resolve a name and ping an outside address." },
+          { code: "$ ping -c 2 8.8.8.8\nconnect: Network is unreachable\n\n$ nslookup example.com\n;; connection timed out; no servers could be reached" },
+          { p: "Unreachable is the correct answer. If you get replies, the VM is on NAT or bridged, and you are one accidental click from attacking something you do not own." }
+        ]),
+        L("Your own logs in Splunk", "Practice", 15, [
+          { p: "This is the day-one win. Install Splunk Enterprise Free on the Windows host, add the local Windows event log as an input, then search for the logons you made on your own machine in the last hour." },
+          { code: "$ index=main source=\"WinEventLog:Security\" EventCode=4624\n| stats count by Account_Name, Logon_Type\n| sort -count" },
+          { p: "You will see your own account, and a logon type you can look up. That is the whole loop: an event happened, a collector wrote it down, and a search found it. Every alert you triage for the rest of your career is that same loop with a rule attached." },
+          { callout: { eyebrow: "What success looks like", p: "A table of your own logons, from your own machine, in your own SIEM. Screenshot it. It is the first artefact in your portfolio." } }
+        ]),
+        L("The note a manager can read", "Reading", 10, [
+          { p: "Take the search you just ran and write it up the way a ticket expects. Then read it back as if you were the L2 picking it up cold." },
+          { p: "The test is simple: could someone else reproduce your search from the note alone? If the note says 'checked logons' it cannot. If it carries the exact query, the time range and the index, it can." },
+          { callout: { eyebrow: "Portfolio", p: "This write-up is artefact one. Keep it in a folder called portfolio, you will need six of them by M22." } }
+        ])
+      ],
+      practical: {
+        slug: "build-the-lab", title: "Build the lab, then search your own logs", min: 75, xp: 200,
+        brief: "VirtualBox, three VMs, a host-only network and a clean snapshot. Then Splunk on the host, your own Security log onboarded, and one search that finds the logons you just made.",
+        steps: [
+          { t: "Install VirtualBox and create the host-only network", s: "File > Host Network Manager" },
+          { t: "Build the three VMs", s: "Ubuntu Server, Kali, Windows 11 eval" },
+          { t: "Prove isolation, then snapshot", s: "No internet from inside any VM" },
+          { t: "Install Splunk Free on the Windows host", s: "500 MB a day, no licence key" },
+          { t: "Onboard the Security log and run the search", s: "4624 by user and logon type" }
+        ],
+        terminal: "$ VBoxManage list vms\n\"ubuntu-server\"  {a91f...}\n\"kali\"           {b02c...}\n\"win11-victim\"   {c13d...}\n\n$ VBoxManage list hostonlyifs | findstr /i \"Name IPAddress\"\nName:            VirtualBox Host-Only Ethernet Adapter\nIPAddress:       192.168.56.1\n\n# inside each VM, after setting the host-only adapter:\n$ ping -c 2 8.8.8.8\nconnect: Network is unreachable        <-- correct\n\n# then in Splunk, on the host:\nindex=main source=\"WinEventLog:Security\" EventCode=4624\n| stats count by Account_Name, Logon_Type\n| sort -count",
+        good: "A VM list with three machines on the host-only adapter, a snapshot called clean, and a Splunk search that returns your own logons with a logon type you can explain. Screenshot the search, keep the query in your notes.",
+        hint: "If Splunk shows no results, check the input is pointing at the Security channel and that you are searching the right index. Nine times out of ten it is the index."
+      },
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "SOC basics", q: "What is the main job of an L1 analyst?", opts: ["Writing detection rules", "Triaging the alert queue and deciding true or false positive", "Managing firewalls", "Reverse engineering malware"], a: 1, why: "L1 owns the queue: decide, document, escalate or close. Rules are detection engineering, firewalls are network ops." },
+          { cat: "SOC basics", q: "Which pair of metrics does a SOC usually report to management?", opts: ["MTTD and MTTR", "CPU and RAM", "Alerts and tickets", "CVSS and EPSS"], a: 0, why: "Mean time to detect and mean time to respond. Both are measured from when the event happened, not when the alert fired." },
+          { cat: "Tickets", q: "A triage note is finished when...", opts: ["the alert is closed", "the manager signs it off", "someone who was not there can understand and reproduce it", "the severity is set to critical"], a: 2, why: "The note is the product. If it cannot be picked up cold, it is not done." },
+          { cat: "Lab", q: "Why does every attack practical run on a host-only adapter?", opts: ["It is faster", "The VMs cannot reach the internet or anything you do not own", "It saves disk space", "It avoids licence checks"], a: 1, why: "Host-only isolates the lab. If a VM can reach the internet, an attack practical becomes a real attack." },
+          { cat: "Lab", q: "When should you take the clean snapshot?", opts: ["After installing all the tools", "Before installing anything, and again before each attack", "Only when something breaks", "Never, snapshots waste disk"], a: 1, why: "Snapshot before you touch it. Rolling back to a known-good state is the whole point." },
+          { cat: "Splunk", q: "A firewall sends logs every 15 minutes, but your detection needs them within 60 seconds. What is the problem?", opts: ["The detection rule is too slow", "Collection latency, not detection logic", "The firewall clock is wrong", "Nothing, the SIEM reorders events"], a: 1, why: "Detection cannot be faster than collection. This is the same lesson the whole course keeps returning to." },
+          { cat: "Windows", q: "Which event ID records a successful logon?", opts: ["4625", "4624", "4688", "7045"], a: 1, why: "4624 is success, 4625 is failure, 4688 is a new process, 7045 is a new service." },
+          { cat: "Windows", q: "Logon type 3 means what?", opts: ["Interactive at the console", "Network, such as an SMB connection", "Remote desktop", "Service startup"], a: 1, why: "Type 2 is console, 3 is network, 10 is RDP, 5 is a service." },
+          { cat: "Process", q: "The alert queue is at 40 and rising. What is the right order?", opts: ["Newest first, always", "Oldest first inside SLA, and tell your lead the queue is growing", "Work the easiest ones first", "Close the low severity ones unread"], a: 1, why: "SLA order plus escalation of the volume problem. Closing unread is how real incidents get missed." },
+          { cat: "Tickets", q: "You cannot check something the ticket needs. What goes in the note?", opts: ["Nothing, keep it short", "That you could not check it, and why", "A guess presented as fact", "A request for someone else to do your job"], a: 1, why: "An honest gap is information. A silent gap is a trap for the next analyst." }
+        ]
+      }
+    },
+
+    {
+      num: 2, id: "m2", slug: "windows-logging", phase: 1, hours: 8,
+      title: "Windows logging and Sysmon",
+      blurb: "Process trees, the event IDs you will live in, and Sysmon installed with a real config. This is where most Windows alerts come from.",
+      soccer: "Eight hours, and half of it is you generating events on purpose so you recognise them later.",
+      lessons: [
+        L("Process trees and why they matter", "Reading", 11, [
+          { p: "A process tree is the parent-child relationship between programs. It is the cheapest context you get: <em>winword.exe</em> spawning PowerShell is the alert, not the PowerShell itself." },
+          { p: "Sysmon event 1 records every process creation with the parent, the command line and the user. That one event type answers more L1 questions than any other." }
+        ]),
+        L("The event IDs you will live in", "Reading", 12, [
+          { p: "4624 success, 4625 failure, 4672 special privileges, 4688 new process, 4720 user created, 7045 new service, 1102 log cleared, 4698 scheduled task created." },
+          { p: "Learn these eight by heart. Everything else you can look up." }
+        ]),
+        L("Logon types 2, 3 and 10", "Reading", 8, [
+          { p: "Type 2 is at the keyboard, 3 is over the network, 10 is remote desktop. A type 3 logon from a workstation to another workstation is worth a second look." }
+        ]),
+        L("Sysmon and the SwiftOnSecurity config", "Practice", 14, [
+          { p: "Sysmon adds the telemetry Windows leaves out: command lines, hashes, network connections, file creates, registry changes." },
+          { code: "sysmon64.exe -accepteula -i sysmonconfig-export.xml" }
+        ]),
+        L("Generate the events yourself", "Practice", 15, [
+          { p: "Create a user, a service, a scheduled task, and run encoded PowerShell. Then find each one with Get-WinEvent, then again in Splunk." }
+        ]),
+        L("Reading process ancestry", "Reading", 10, [
+          { p: "The chain from a document to a shell is the story of the intrusion. Read it bottom-up: what started, what started that, and does the chain make sense for this user at this hour." }
+        ])
+      ],
+      practical: {
+        slug: "sysmon-events", title: "Install Sysmon and catch yourself", min: 80, xp: 200,
+        brief: "Install Sysmon with the SwiftOnSecurity config, generate four events on purpose, find each with Get-WinEvent, then find the same four in Splunk.",
+        steps: [
+          { t: "Install Sysmon with the config", s: "One command, elevated" },
+          { t: "Create a user, a service, a task", s: "And run encoded PowerShell" },
+          { t: "Find all four in Get-WinEvent", s: "By event ID and by time" },
+          { t: "Find the same four in Splunk", s: "Sysmon sourcetype" }
+        ],
+        terminal: "PS> Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; ID=1} -MaxEvents 5 |\n      Select-Object TimeCreated, @{n='Image';e={$_.Properties[4].Value}}\n\nTimeCreated          Image\n-----------          -----\n01/01 09:14:22      C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\n01/01 09:12:03      C:\\Windows\\System32\\net.exe",
+        good: "Four event IDs in your notes with the exact command that produced each, and the same four visible in Splunk.",
+        hint: "If Sysmon events are missing from Splunk, the input is usually pointed at the wrong channel. It is the Operational log, not Security."
+      },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 3, id: "m3", slug: "linux-logging", phase: 1, hours: 8,
+      title: "Linux logging and auditd",
+      blurb: "auth.log, journald and auditd, plus the log lines for brute force, privilege escalation and persistence.",
+      soccer: "The Linux module is mostly reading. The practical is where it sticks.",
+      lessons: [
+        L("Users, sudo and permissions", "Reading", 12, [{ p: "Who can do what, and where that is written down. Most Linux alerts are a permission question." }]),
+        L("auth.log, syslog and journald", "Reading", 11, [{ p: "Three places logs land, and why the same event can appear in two of them." }]),
+        L("auditd rules that earn their keep", "Reading", 10, [{ p: "Audit the things that matter: privilege changes, key files, exec of shells by web users." }]),
+        L("Why bash history lies", "Reading", 8, [{ p: "History is per-shell, editable, and often disabled by the attacker. It is a hint, not evidence." }]),
+        L("Reading a brute force in the logs", "Practice", 14, [{ p: "Failed passwords, then a success, then a sudo. Three lines that tell a story." }]),
+        L("Persistence: cron, systemd, keys", "Reading", 10, [{ p: "The four places an attacker leaves a hook, and the log line each one produces." }])
+      ],
+      practical: {
+        slug: "linux-logs", title: "Break into your own Ubuntu box", min: 75, xp: 200,
+        brief: "SSH in, fail logins on purpose, sudo, plant a cron job and a systemd unit, then read it all back with journalctl and ausearch.",
+        steps: [
+          { t: "SSH in and fail five logins", s: "Watch auth.log" },
+          { t: "Escalate with sudo", s: "Find the sudo line" },
+          { t: "Plant a cron job and a unit", s: "Two persistence hooks" },
+          { t: "Read it back with ausearch", s: "And journalctl" }
+        ],
+        terminal: "$ sudo tail -f /var/log/auth.log\nJan  1 10:02:11 ubuntu sshd[1042]: Failed password for invalid user admin from 192.168.56.20\nJan  1 10:02:19 ubuntu sshd[1042]: Accepted password for saeid from 192.168.56.20\nJan  1 10:02:31 ubuntu sudo:    saeid : TTY=pts/0 ; COMMAND=/bin/bash",
+        good: "A journalctl excerpt showing the failed logins, the success, the sudo, and both persistence hooks with timestamps.",
+        hint: "ausearch needs the audit rules loaded first. If ausearch returns nothing, check auditctl -l before you assume the rule failed."
+      },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 4, id: "m4", slug: "networking-for-defenders", phase: 1, hours: 8,
+      title: "Networking for defenders",
+      blurb: "The 5-tuple, DNS, TLS and the data ladder. Taught after your own logs, so every concept lands on something you have seen.",
+      soccer: "You already know some of this. Take the skip test if you can read a 5-tuple without thinking.",
+      lessons: [
+        L("The 5-tuple", "Reading", 10, [{ p: "Source IP, source port, destination IP, destination port, protocol. The first thing you isolate in any network alert." }]),
+        L("The handshake, as a log line", "Reading", 11, [{ p: "SYN, SYN-ACK, ACK. A half-open connection tells you who scanned you." }]),
+        L("DNS and what it leaks", "Reading", 9, [{ p: "Resolution path, caching, and why DNS is the quietest place to hide." }]),
+        L("What TLS hides and exposes", "Reading", 9, [{ p: "SNI, certificate names, and the metadata that survives encryption." }]),
+        L("The data ladder", "Reading", 10, [{ p: "Full packet, session, transaction, statistical, metadata, alert. What you can answer at each level." }]),
+        L("Wireshark on your own traffic", "Practice", 16, [{ p: "Isolate a session by 5-tuple, follow the stream, filter DNS, cross-check against netstat." }])
+      ],
+      practical: {
+        slug: "wireshark-5tuple", title: "Isolate one session", min: 60, xp: 180,
+        brief: "Capture your own traffic, pick one session, follow the TCP stream, and explain what the 5-tuple told you before you opened the packets.",
+        steps: [
+          { t: "Capture for two minutes", s: "Your own adapter only" },
+          { t: "Pick one session by 5-tuple", s: "Write the tuple down first" },
+          { t: "Follow the TCP stream", s: "Then filter DNS" },
+          { t: "Cross-check with netstat", s: "Does the host agree" }
+        ],
+        terminal: "$ tshark -i 4 -a duration:120 -w own-traffic.pcapng\n\n$ tshark -r own-traffic.pcapng -Y \"tcp.flags.syn==1 && tcp.flags.ack==0\" -T fields \\\n        -e ip.src -e tcp.srcport -e ip.dst -e tcp.dstport | head\n192.168.1.24  51244  142.250.183.4  443",
+        good: "One session written down as a 5-tuple, the stream content in a sentence, and the matching netstat line.",
+        hint: "Start with the filter, not the scroll. A 2-minute capture is thousands of packets; the 5-tuple is what turns it into one."
+      },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 5, id: "m5", slug: "siem-fundamentals", phase: 2, hours: 8,
+      title: "SIEM fundamentals, and what your install is really doing",
+      blurb: "Collect, parse, normalise, index, correlate, alert, retain. Your Splunk stops being a black box.",
+      soccer: "This is the module where the thing you installed in M1 starts making sense.",
+      draft: true,
+      lessons: [
+        L("What a SIEM actually does", "Reading", 12, null),
+        L("Index, sourcetype, field", "Reading", 12, null),
+        L("Forwarders and agents", "Reading", 10, null),
+        L("EDR, SIEM, SOAR, XDR", "Reading", 10, null),
+        L("Why parsing breaks", "Reading", 11, null),
+        L("Walk the pipeline", "Practice", 15, null),
+        L("Break a field extraction and fix it", "Practice", 14, null),
+        L("One saved search worth putting on a wall", "Practice", 12, null)
+      ],
+      practical: { slug: "splunk-pipeline", title: "Walk the pipeline", min: 70, xp: 180, brief: "Break a field extraction, fix it, add Sysmon as a second input, and build one saved search you would actually keep.", steps: [{ t: "Trace one event end to end", s: "Input to indexed field" }, { t: "Break a field extraction", s: "Then fix it" }, { t: "Add Sysmon as a second input", s: "Second sourcetype" }, { t: "Save one search", s: "The one you would put on a wall" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 6, id: "m6", slug: "spl-craft", phase: 2, hours: 10,
+      title: "Search and SPL craft",
+      blurb: "Thirty drills against your own machine data, then a three-panel dashboard.",
+      soccer: "This is the module people quit. Do the drills, they are the job.",
+      draft: true,
+      lessons: [
+        L("Search anatomy and time modifiers", "Reading", 12, null),
+        L("Fields, table and rename", "Reading", 10, null),
+        L("stats with count, dc and values", "Reading", 12, null),
+        L("eval and rex", "Reading", 12, null),
+        L("transaction and eventstats", "Reading", 11, null),
+        L("tstats and the index-time trade", "Reading", 10, null),
+        L("Thirty SPL drills", "Practice", 30, null),
+        L("Three-panel dashboard", "Practice", 20, null)
+      ],
+      practical: { slug: "spl-drills", title: "Thirty drills, then a dashboard", min: 90, xp: 220, brief: "Thirty queries against your own data, then a dashboard with logons by user, failed logons and new services.", steps: [{ t: "Drills 1 to 10", s: "Search, filter, table" }, { t: "Drills 11 to 20", s: "stats, eval, rex" }, { t: "Drills 21 to 30", s: "tstats, transaction" }, { t: "Build the dashboard", s: "Three panels" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 7, id: "m7", slug: "wazuh", phase: 2, hours: 10,
+      title: "Wazuh, the open-source SIEM and XDR",
+      blurb: "Manager, agent, indexer, dashboard. The tool that actually alerts on your laptop.",
+      soccer: "Wazuh is the tightest fit on 16 GB. Read the sizing note before you install.",
+      draft: true,
+      lessons: [
+        L("Manager, agent, indexer, dashboard", "Reading", 12, null),
+        L("Decoders and rules", "Reading", 12, null),
+        L("CDB lists and lookups", "Reading", 9, null),
+        L("File integrity monitoring", "Reading", 10, null),
+        L("Security configuration assessment", "Reading", 9, null),
+        L("Active response, used carefully", "Reading", 9, null),
+        L("Tune a noisy rule without blinding yourself", "Reading", 11, null),
+        L("Enrol the Windows host", "Practice", 20, null)
+      ],
+      practical: { slug: "wazuh-enrol", title: "Five detections, one triage", min: 80, xp: 200, brief: "Wazuh all-in-one in the Ubuntu VM, the Windows host enrolled with Sysmon, five built-in detections triggered on purpose, one alert triaged end to end.", steps: [{ t: "Install Wazuh all-in-one", s: "4 vCPU, 8 GB" }, { t: "Enrol the Windows host", s: "Agent plus Sysmon" }, { t: "Trigger five detections", s: "On purpose, in the lab" }, { t: "Triage one end to end", s: "Write the note" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 8, id: "m8", slug: "frameworks", phase: 2, hours: 8,
+      title: "Frameworks, models and risk language",
+      blurb: "Kill Chain, Diamond, Pyramid of Pain, ATT&CK, CVSS. The vocabulary that gets you taken seriously.",
+      soccer: "Framework names are not the point. Knowing which one to reach for in a ticket is.",
+      draft: true,
+      lessons: [
+        L("Kill Chain and Unified Kill Chain", "Reading", 10, null),
+        L("Diamond Model", "Reading", 9, null),
+        L("Pyramid of Pain", "Reading", 9, null),
+        L("ATT&CK: tactics vs techniques", "Reading", 12, null),
+        L("CVSS metrics and scoring", "Reading", 11, null),
+        L("Vulnerability, exploit, risk", "Reading", 9, null),
+        L("Access control and data classification", "Reading", 10, null),
+        L("Build a Navigator layer", "Practice", 18, null)
+      ],
+      practical: { slug: "attack-navigator", title: "Twelve techniques, twelve log sources", min: 70, xp: 180, brief: "Build an ATT&CK Navigator layer for twelve techniques, map each to the log source in your own lab that would catch it, then score three CVEs and rank them.", steps: [{ t: "Pick twelve techniques", s: "From the M13 chain" }, { t: "Map each to a log source", s: "In your own lab" }, { t: "Score three CVEs", s: "CVSS metrics" }, { t: "Rank and justify", s: "One paragraph" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 9, id: "m9", slug: "detection-engineering", phase: 2, hours: 10,
+      title: "Detection engineering and Sigma",
+      blurb: "Write three rules, convert them to SPL and Wazuh, prove each fires, then tune one down.",
+      soccer: "A rule you have not seen fire is a rule you do not have.",
+      draft: true,
+      lessons: [
+        L("Anatomy of a detection", "Reading", 11, null),
+        L("False positive, false negative, benign", "Reading", 10, null),
+        L("The tuning loop", "Reading", 10, null),
+        L("The Sigma rule format", "Reading", 12, null),
+        L("Sigma to SPL and to Wazuh XML", "Reading", 12, null),
+        L("Regex for triage", "Reading", 10, null),
+        L("Detection as code", "Reading", 9, null),
+        L("Write and prove three rules", "Practice", 25, null)
+      ],
+      practical: { slug: "sigma-rules", title: "Three rules, proven", min: 90, xp: 220, brief: "Write Sigma rules for encoded PowerShell, a new service and a suspicious cron, convert each to SPL and Wazuh, run the matching Atomic Red Team test, prove each fires, then tune one to remove a false positive.", steps: [{ t: "Write three Sigma rules", s: "One per behaviour" }, { t: "Convert to SPL and XML", s: "sigmac or pySigma" }, { t: "Run the matching atomics", s: "Inside the lab only" }, { t: "Tune one down", s: "Remove a false positive" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 10, id: "m10", slug: "phishing", phase: 3, hours: 10,
+      title: "Phishing analysis",
+      blurb: "Headers, SPF, DKIM, DMARC alignment, redirect chains, and the two tickets you write at the end.",
+      soccer: "The most common alert in every SOC. Get this one fast and you will look competent in week one.",
+      draft: true,
+      lessons: [
+        L("Email flow and the Received chain", "Reading", 12, null),
+        L("Return-Path, Message-ID, Reply-To", "Reading", 10, null),
+        L("SPF, DKIM and DMARC alignment", "Reading", 13, null),
+        L("URL redirect chains", "Reading", 10, null),
+        L("Attachment types and what they carry", "Reading", 10, null),
+        L("Credential harvest pages", "Reading", 10, null),
+        L("The user-reported phish workflow", "Reading", 9, null),
+        L("Analyse five emails", "Practice", 25, null)
+      ],
+      practical: { slug: "phish-triage", title: "Five emails, two tickets", min: 80, xp: 200, brief: "Analyse five emails, pull indicators with a header analyser, run the URLs through urlscan and VirusTotal, classify each one, and write two triage tickets.", steps: [{ t: "Read the headers", s: "Sender, SPF, reply-to" }, { t: "Search the mail index", s: "Find every recipient" }, { t: "Write your verdict", s: "Malicious or benign" }, { t: "Submit", s: "Graded in a minute" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 11, id: "m11", slug: "network-traffic", phase: 3, hours: 12,
+      title: "Network traffic and IDS analysis",
+      blurb: "Four PCAPs from real malware traffic, one C2 channel to find, one Snort rule to write.",
+      soccer: "Beacon maths is the part everyone gets wrong the first time. Interval, jitter, size.",
+      draft: true,
+      lessons: [
+        L("The PCAP triage workflow", "Reading", 12, null),
+        L("Wireshark filters that do the work", "Reading", 11, null),
+        L("Protocol hierarchy and expert info", "Reading", 10, null),
+        L("C2 beacon patterns", "Reading", 13, null),
+        L("DNS tunnelling", "Reading", 10, null),
+        L("What exfiltration looks like", "Reading", 10, null),
+        L("Snort and Suricata rule anatomy", "Reading", 12, null),
+        L("Four PCAPs", "Practice", 30, null)
+      ],
+      practical: { slug: "pcap-hunt", title: "Find the infected host", min: 90, xp: 220, brief: "Four PCAPs from malware-traffic-analysis.net. Identify the infected host, the C2 channel and the data taken, then write a Snort rule for the pattern you found.", steps: [{ t: "Start with the protocol hierarchy", s: "What is unusual" }, { t: "Isolate the host", s: "By 5-tuple" }, { t: "Find the beacon", s: "Interval and jitter" }, { t: "Write the Snort rule", s: "Match what you found" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 12, id: "m12", slug: "web-attacks", phase: 3, hours: 10,
+      title: "Web attack detection",
+      blurb: "nginx, Apache and IIS logs, SQLi, XSS, LFI, scanner noise and webshell patterns.",
+      soccer: "You generate the logs yourself here, which is why the module lands.",
+      draft: true,
+      lessons: [
+        L("Reading nginx, Apache and IIS logs", "Reading", 11, null),
+        L("SQLi and XSS in a log line", "Reading", 12, null),
+        L("LFI, RFI and path traversal", "Reading", 10, null),
+        L("Scanner noise from nikto and gobuster", "Reading", 10, null),
+        L("Webshell upload and access patterns", "Reading", 11, null),
+        L("WAF alerts and web DDoS", "Reading", 9, null),
+        L("What normal looks like", "Reading", 10, null),
+        L("Parse your own web log", "Practice", 20, null)
+      ],
+      practical: { slug: "web-log-hunt", title: "Find the attack window", min: 80, xp: 200, brief: "Parse a web log you generated against DVWA or Juice Shop, find the attack window, and build the SPL that surfaces both the attack and the webshell hits.", steps: [{ t: "Stand up the target", s: "DVWA in a container" }, { t: "Attack it", s: "SQLi, then a shell" }, { t: "Find the window", s: "In the access log" }, { t: "Write the SPL", s: "Attack plus shell hits" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 13, id: "m13", slug: "windows-intrusion", phase: 3, hours: 12,
+      title: "Windows intrusion triage",
+      blurb: "The hands-on-keyboard chain, end to end, caught in Wazuh and Splunk and written as a timeline.",
+      soccer: "Eight techniques, eight alerts, one timeline. This is the module your interview will ask about.",
+      draft: true,
+      lessons: [
+        L("Initial access and execution", "Reading", 12, null),
+        L("LOLBins and encoded PowerShell", "Reading", 12, null),
+        L("Persistence: Run keys, services, tasks, WMI", "Reading", 13, null),
+        L("Privilege escalation", "Reading", 10, null),
+        L("Credential access: LSASS and SAM", "Reading", 11, null),
+        L("Lateral movement", "Reading", 12, null),
+        L("Exfiltration", "Reading", 9, null),
+        L("Correlating Security with Sysmon", "Reading", 12, null),
+        L("Eight atomics, eight detections", "Practice", 30, null)
+      ],
+      practical: { slug: "windows-timeline", title: "Eight techniques, one timeline", min: 90, xp: 240, brief: "Run eight Atomic Red Team techniques in the Windows VM, catch every one in Wazuh and Splunk, build the timeline, then answer what happened, in what order.", steps: [{ t: "Snapshot first", s: "Always" }, { t: "Run eight atomics", s: "One at a time" }, { t: "Catch each one", s: "Wazuh and Splunk" }, { t: "Build the timeline", s: "Then explain it" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 14, id: "m14", slug: "linux-intrusion", phase: 3, hours: 10,
+      title: "Linux intrusion triage",
+      blurb: "Brute force to persistence, then a live attack from Kali that you detect yourself.",
+      soccer: "You reconstruct a log bundle blind first, then live. That order matters.",
+      draft: true,
+      lessons: [
+        L("SSH brute force vs a successful login", "Reading", 11, null),
+        L("sudo abuse", "Reading", 10, null),
+        L("Persistence: cron, systemd, bashrc, keys", "Reading", 12, null),
+        L("Reverse shells", "Reading", 11, null),
+        L("Web shells on Linux", "Reading", 10, null),
+        L("Crypto-mining and log tampering", "Reading", 10, null),
+        L("Container basics", "Reading", 9, null),
+        L("Attack and detect", "Practice", 25, null)
+      ],
+      practical: { slug: "linux-live", title: "Blind first, then live", min: 80, xp: 200, brief: "A log bundle to reconstruct blind, then the same attack run live from Kali and detected in Wazuh, auth.log and auditd.", steps: [{ t: "Reconstruct blind", s: "Log bundle only" }, { t: "Compare with the answer", s: "What you missed" }, { t: "Run it live", s: "Kali to Ubuntu" }, { t: "Detect it", s: "Three sources" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 15, id: "m15", slug: "malware-analysis", phase: 3, hours: 8,
+      title: "Malware and sandbox analysis for the SOC",
+      blurb: "No reverse engineering. Read a sandbox report, extract indicators, decide containment.",
+      soccer: "Three reports, three verdicts. No live malware on your machine, ever.",
+      draft: true,
+      lessons: [
+        L("What an L1 needs, and does not", "Reading", 10, null),
+        L("Hashes and what they prove", "Reading", 9, null),
+        L("Static vs dynamic analysis", "Reading", 10, null),
+        L("Reading a sandbox report", "Reading", 13, null),
+        L("Malicious documents and macros", "Reading", 11, null),
+        L("Packing and obfuscation signals", "Reading", 9, null),
+        L("The containment decision", "Reading", 10, null),
+        L("Three reports, three verdicts", "Practice", 20, null)
+      ],
+      practical: { slug: "sandbox-triage", title: "Three reports, three verdicts", min: 70, xp: 180, brief: "Three public sandbox reports. Extract the indicators, decide containment, and write an escalation note for each.", steps: [{ t: "Read the process tree", s: "What started what" }, { t: "Pull the network indicators", s: "Hosts and ports" }, { t: "Map to ATT&CK", s: "Which techniques" }, { t: "Decide containment", s: "And justify it" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 16, id: "m16", slug: "incident-response", phase: 4, hours: 10,
+      title: "Incident response process and evidence",
+      blurb: "NIST 800-61 in practice, order of volatility, and a full report written from your M13 timeline.",
+      soccer: "This is where the paperwork gets you trusted. It is also the easiest part to do well.",
+      draft: true,
+      lessons: [
+        L("NIST 800-61 in practice", "Reading", 12, null),
+        L("Severity and escalation", "Reading", 10, null),
+        L("Order of volatility", "Reading", 10, null),
+        L("Hashing and chain of custody", "Reading", 11, null),
+        L("Evidence types", "Reading", 10, null),
+        L("What an L1 may and may not do", "Reading", 9, null),
+        L("Tabletop a ransomware scenario", "Practice", 25, null),
+        L("Write the report", "Practice", 25, null)
+      ],
+      practical: { slug: "ir-report", title: "The full incident report", min: 90, xp: 240, brief: "Tabletop a ransomware scenario, then write a full incident report from the M13 timeline with a chain-of-custody sheet and hashed evidence.", steps: [{ t: "Run the tabletop", s: "30 minutes, timed" }, { t: "Assemble the timeline", s: "From M13" }, { t: "Hash the evidence", s: "And record custody" }, { t: "Write the report", s: "Findings and containment" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 17, id: "m17", slug: "threat-intel", phase: 4, hours: 6,
+      title: "Threat intelligence in triage",
+      blurb: "VirusTotal, AbuseIPDB, URLhaus, OTX. Enrich ten indicators and write the decision table.",
+      soccer: "Attribution is not your job at L1. Enrichment is.",
+      draft: true,
+      lessons: [
+        L("Indicator vs behaviour", "Reading", 10, null),
+        L("Tactical vs strategic intelligence", "Reading", 9, null),
+        L("The enrichment workflow", "Reading", 11, null),
+        L("Confidence and false flags", "Reading", 10, null),
+        L("Why attribution is not your job", "Reading", 8, null),
+        L("Enrich ten indicators", "Practice", 18, null)
+      ],
+      practical: { slug: "enrich", title: "Ten indicators, one decision table", min: 60, xp: 160, brief: "Enrich ten indicators across four sources, build a block, escalate or ignore table with the reasoning written down, and feed two into a Wazuh CDB list.", steps: [{ t: "Enrich ten indicators", s: "Four sources" }, { t: "Write the decision table", s: "Block, escalate, ignore" }, { t: "Feed two into Wazuh", s: "CDB list" }, { t: "Justify the calls", s: "One line each" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 18, id: "m18", slug: "threat-hunting", phase: 4, hours: 8,
+      title: "Threat hunting and purple teaming",
+      blurb: "One hypothesis, hunted properly, then the technique run to prove the hunt catches it.",
+      soccer: "A hunt with no hypothesis is just scrolling. Pick one and write it down.",
+      draft: true,
+      lessons: [
+        L("Hypothesis-driven hunting", "Reading", 11, null),
+        L("Hunting the ATT&CK gaps", "Reading", 10, null),
+        L("Assume breach", "Reading", 9, null),
+        L("Atomic Red Team and Caldera", "Reading", 11, null),
+        L("Writing a hunt report", "Reading", 10, null),
+        L("Hunting vs monitoring", "Reading", 8, null),
+        L("Run the hunt", "Practice", 25, null)
+      ],
+      practical: { slug: "hunt", title: "Persistence via scheduled tasks", min: 70, xp: 180, brief: "Hunt the hypothesis: persistence via scheduled tasks in the last seven days. Document the negative and positive results, then run the technique and prove your hunt catches it.", steps: [{ t: "Write the hypothesis", s: "One sentence" }, { t: "Hunt it", s: "All log sources" }, { t: "Document both results", s: "Negative counts" }, { t: "Prove it catches", s: "Run the technique" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 19, id: "m19", slug: "soc-operations", phase: 4, hours: 8,
+      title: "SOC operations craft",
+      blurb: "Tickets, handover, workbooks, the metrics that matter, and where automation actually fits.",
+      soccer: "The unglamorous module that makes you easy to work with. That is worth more than it sounds.",
+      draft: true,
+      lessons: [
+        L("A ticket a manager can read", "Reading", 10, null),
+        L("Escalation and handover notes", "Reading", 10, null),
+        L("Workbooks and lookups", "Reading", 10, null),
+        L("The metrics that matter", "Reading", 10, null),
+        L("SOAR playbooks and where automation fits", "Reading", 10, null),
+        L("How AI-assisted triage fails", "Reading", 9, null),
+        L("Build the dashboard", "Practice", 22, null)
+      ],
+      practical: { slug: "soc-dashboard", title: "A dashboard and three tickets", min: 70, xp: 180, brief: "Build a SOC dashboard: alert volume by rule, top hosts, false-positive ratio. Write a workbook and three tickets, and automate one enrichment step with a small script.", steps: [{ t: "Build three panels", s: "Volume, hosts, FP ratio" }, { t: "Write the workbook", s: "Indicators and known-good" }, { t: "Write three tickets", s: "One per scenario" }, { t: "Automate one step", s: "Any small script" }] },
+      test: { count: 10, pass: 80, questions: [] }
+    },
+
+    {
+      num: 20, id: "m20", slug: "capstone-a", phase: 5, hours: 10,
+      title: "Capstone A: dataset investigation",
+      blurb: "A full intrusion on Splunk BOTS v3. Timeline, indicators, root cause, containment.",
+      soccer: "No hints on this one. You have the method now.",
+      draft: true,
+      lessons: [
+        L("The brief and the dataset", "Reading", 10, null),
+        L("Working the investigation", "Practice", 60, null),
+        L("Writing the report", "Practice", 30, null)
+      ],
+      practical: { slug: "bots-v3", title: "BOTS v3 investigation", min: 300, xp: 400, brief: "A full intrusion on a real dataset: Splunk BOTS v3, pre-indexed, 320 MB, no licence limits. Deliver an investigation report with timeline, indicators, root cause and a containment recommendation. Graded against a rubric.", steps: [{ t: "Install the dataset", s: "Pre-indexed app" }, { t: "Scope the intrusion", s: "Hosts and accounts" }, { t: "Build the timeline", s: "Ordered, defended" }, { t: "Write the report", s: "Rubric graded" }] },
+      test: { count: 0, pass: 80, questions: [] }
+    },
+
+    {
+      num: 21, id: "m21", slug: "capstone-b", phase: 5, hours: 10,
+      title: "Capstone B: live-fire",
+      blurb: "Attack, detect, triage, respond. Three hours, timed, like a shift.",
+      soccer: "Three hours on the clock. Snapshot first, then go.",
+      draft: true,
+      lessons: [
+        L("The scenario", "Reading", 10, null),
+        L("Timed live-fire", "Practice", 180, null),
+        L("The report and the detection", "Practice", 30, null)
+      ],
+      practical: { slug: "live-fire", title: "Three hours on the clock", min: 210, xp: 400, brief: "Attack from Kali, detect in Wazuh and Splunk, triage, then respond: isolate, block, remove persistence, report. Timed at three hours so it feels like a shift rather than an exercise.", steps: [{ t: "Snapshot", s: "Both VMs" }, { t: "Attack from Kali", s: "Chained techniques" }, { t: "Detect and triage", s: "Under time pressure" }, { t: "Respond and report", s: "Isolate, block, remove" }] },
+      test: { count: 0, pass: 80, questions: [] }
+    },
+
+    {
+      num: 22, id: "m22", slug: "interview-ready", phase: 5, hours: 8,
+      title: "Interview and portfolio readiness",
+      blurb: "The questions an L1 interview actually asks, and the portfolio that answers them before you speak.",
+      soccer: "Six write-ups from M10 to M21 and you walk in with proof, not adjectives.",
+      draft: true,
+      lessons: [
+        L("The questions an L1 interview asks", "Reading", 12, null),
+        L("Answering a triage scenario with a method", "Reading", 11, null),
+        L("The certification map", "Reading", 10, null),
+        L("CV and LinkedIn from your own practicals", "Reading", 10, null),
+        L("Gulf market reality", "Reading", 10, null),
+        L("Build the portfolio page", "Practice", 25, null),
+        L("The mock interview", "Practice", 60, null)
+      ],
+      practical: { slug: "portfolio", title: "Portfolio and mock interview", min: 90, xp: 240, brief: "A portfolio page with six write-ups from M10 to M21, then a 60-minute scenario-based mock interview that I run and grade.", steps: [{ t: "Pick six write-ups", s: "M10 to M21" }, { t: "Build the page", s: "Public, linked" }, { t: "Sit the mock", s: "60 minutes, graded" }, { t: "Fix the gaps", s: "From the feedback" }] },
+      test: { count: 0, pass: 80, questions: [] }
+    }
+  ],
+
+  videos: [
+    { id: "v1", n: 1, title: "The TCP handshake in logs", module: 4, min: 8, chapters: [["00:00", "Three packets"], ["02:10", "Half-open means scanned"], ["05:40", "Reading it in a firewall log"]], note: "What the three packets look like once a sensor has written them down." },
+    { id: "v2", n: 2, title: "Sysmon process trees", module: 2, min: 7, chapters: [["00:00", "Parent and child"], ["01:50", "winword to PowerShell"], ["04:30", "Building the chain"]], note: "Why winword.exe spawning PowerShell is the whole alert." },
+    { id: "v3", n: 3, title: "Why DMARC alignment fails", module: 10, min: 9, chapters: [["00:00", "SPF passes"], ["02:20", "DKIM passes"], ["05:10", "Alignment, on a real header"]], note: "SPF passes, DKIM passes, and the mail is still a phish." },
+    { id: "v4", n: 4, title: "Stats vs eval in SPL", module: 6, min: 8, chapters: [["00:00", "Rows in, rows out"], ["02:40", "Where each command sits"], ["05:50", "The mental model"]], note: "The model that makes SPL click." },
+    { id: "v5", n: 5, title: "Tactics vs techniques", module: 8, min: 6, chapters: [["00:00", "The why"], ["01:30", "The how"], ["03:40", "Reading a technique page"]], note: "ATT&CK without the confusion." },
+    { id: "v6", n: 6, title: "Sigma to SPL", module: 9, min: 9, chapters: [["00:00", "One rule"], ["03:00", "Converted live"], ["06:10", "What does not survive"]], note: "One rule, converted live, including the parts that do not survive translation." },
+    { id: "v7", n: 7, title: "Building a timeline by hand", module: 13, min: 10, chapters: [["00:00", "Eight scattered lines"], ["03:20", "Ordering"], ["07:00", "Defending the sequence"]], note: "From eight scattered log lines to a sequence you can defend in a report." },
+    { id: "v8", n: 8, title: "Beacon maths", module: 11, min: 8, chapters: [["00:00", "Interval"], ["02:10", "Jitter"], ["05:00", "Size"]], note: "How to tell a scheduled check-in from a browser refresh." },
+    { id: "v9", n: 9, title: "Reading a sandbox report", module: 15, min: 7, chapters: [["00:00", "The five parts"], ["02:30", "Process tree"], ["04:50", "What is noise"]], note: "Which five parts of the report matter to an L1." },
+    { id: "v10", n: 10, title: "The 5-tuple triage method", module: 4, min: 6, chapters: [["00:00", "The first thing"], ["02:00", "One real alert"], ["04:30", "Writing it down"]], note: "The first thing to do with any network alert, worked on one real alert." }
+  ]
+};
