@@ -493,25 +493,33 @@ function videoPage() {
       <div>
         <div class="video-shell">
           <div class="video-frame">
-            <img src="soccer-studio.png" alt="Soccer at the desk">
-            <div class="video-tag"><img src="soccer-face.png" alt="">Soccer · video ${v.n}</div>
-            <div class="subtitle"><b>Soccer:</b> ${esc(v.note)}</div>
-            <div class="controls">
-              <button class="play" aria-label="Play">▶</button>
-              <div class="bar"><i style="width:0%"></i></div>
-              <span class="time">00:00 / ${String(v.min).padStart(2, "0")}:00 · 1×</span>
-            </div>
+            ${v.file
+              ? `<video class="video-el" controls playsinline preload="metadata" poster="soccer-studio.png">
+                   <source src="${v.file}" type="video/mp4">
+                 </video>`
+              : `<img src="soccer-studio.png" alt="Soccer at the desk">
+                 <div class="video-tag"><img src="soccer-face.png" alt="">Soccer · video ${v.n}</div>
+                 <div class="subtitle"><b>Soccer:</b> ${esc(v.note)}</div>
+                 <div class="controls">
+                   <button class="play" aria-label="Play">▶</button>
+                   <div class="bar"><i style="width:0%"></i></div>
+                   <span class="time">00:00 / ${String(v.min).padStart(2, "0")}:00 · 1×</span>
+                 </div>`}
           </div>
           <div class="video-foot">
-            <button class="btn" disabled>Mark as complete</button>
+            ${v.file
+              ? `<a class="btn" href="lesson.html?m=${esc(m.slug)}&i=0">Open the lesson</a>`
+              : `<button class="btn" disabled>Mark as complete</button>`}
             <a class="btn ghost" href="${modUrl(m)}">Back to the module</a>
-            <span class="note">Video not uploaded yet</span>
+            <span class="note">${v.file ? v.min + " min · no audio, read along" : "Video not uploaded yet"}</span>
           </div>
         </div>
 
         <div class="transcript">
-          <div class="transcript-head"><span class="l">His words, as text</span><span class="r">Lands with the video</span></div>
-          <p>Soccer's transcript appears here, one block per chapter, so you can read the explanation instead of scrubbing back.</p>
+          <div class="transcript-head"><span class="l">His words, as text</span><span class="r">${v.script ? v.script.length + " lines" : "Lands with the video"}</span></div>
+          ${v.script
+            ? v.script.map(([t, line]) => `<div class="tline"><span class="tt">${esc(t)}</span><p>${esc(line)}</p></div>`).join("")
+            : `<p>Soccer's transcript appears here, one block per chapter, so you can read the explanation instead of scrubbing back.</p>`}
         </div>
       </div>
 
@@ -542,7 +550,7 @@ function testPage() {
       <div class="test-wrap"><div class="card" style="text-align:center;padding:48px">
         <img src="soccer-face.png" alt="" style="width:64px;height:64px;border-radius:50%;margin:0 auto 16px">
         <h2>This module is graded on the practical</h2>
-        <p style="color:var(--graphite);max-width:420px;margin:8px auto 22px">Soccer is building the ${m.test.count || 10} questions for Module ${m.num}. The lessons are open in the meantime.</p>
+        <p style="color:var(--graphite);max-width:420px;margin:8px auto 22px">This module has no test. Its practical is the assessment, and the lessons are open in the meantime.</p>
         <a class="btn" href="${modUrl(m)}">Back to the module</a>
       </div></div>`;
     return;
