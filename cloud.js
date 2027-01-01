@@ -99,7 +99,7 @@
   }
 
   /* ---- push one thing at a time, fire and forget ---- */
-  const quiet = (p) => { if (p && p.catch) p.catch(() => {}); };
+  const quiet = (p) => { if (p && typeof p.then === "function") { p.then(() => {}, () => {}); } };
 
   function pushLesson(moduleId, index) {
     const c = sb(); if (!c || !user) return;
@@ -182,8 +182,23 @@
     user = null;
   }
 
+  function reconcile(S, remote) {
+    if (!remote) return;
+    const rl = new Set((remote.lessons || []).map(r => r.module_id + ":" + r.lesson_index));
+    Object.keys(S.lessons || {}).forEach(k => {
+      if (!rl.has(k)) { const [id, i] = k.split(":"); pushLesson(id, Number(i)); }
+    });
+    const rp = new Set((remote.practicals || []).map(r => r.practical_id));
+    Object.keys(S.practicals || {}).forEach(p => { if (!rp.has(p)) pushPractical(p, (S.practicals[p] || {}).answer); });
+    const rn = new Set((remote.notes || []).map(r => r.module_id + ":" + r.lesson_index));
+    Object.keys(S.notes || {}).forEach(k => { if (!rn.has(k)) { const [id, i] = k.split(":"); pushNote(id, Number(i), S.notes[k]); } });
+    const rt = new Set((remote.tests || []).map(r => r.module_id));
+    Object.keys(S.tests || {}).forEach(id => { if (!rt.has(id)) pushTest(id, S.tests[id], S.tests[id] >= 80); });
+    pushProfile(S);
+  }
+
   window.Cloud = {
-    ready, init, pull, merge, pushAll, onChange,
+    ready, init, pull, merge, pushAll, reconcile, onChange,
     pushLesson, pushTest, pushPractical, pushNote, pushProfile,
     signIn, signUp, magicLink, signOut,
     get user() { return user; },

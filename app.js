@@ -70,6 +70,8 @@ async function syncOnBoot(rerender) {
     if (empty && (Object.keys(S.lessons).length || Object.keys(S.notes).length || Object.keys(S.practicals).length)) {
       Cloud.pushAll(S);
       toast("Your progress is saved to your account");
+    } else {
+      Cloud.reconcile(S, remote);
     }
   } catch (e) { /* offline: local state still works */ }
 }
