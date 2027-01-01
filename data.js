@@ -264,12 +264,46 @@ window.COURSE = {
       blurb: "The 5-tuple, DNS, TLS and the data ladder. Taught after your own logs, so every concept lands on something you have seen.",
       soccer: "You already know some of this. Take the skip test if you can read a 5-tuple without thinking.",
       lessons: [
-        L("The 5-tuple", "Reading", 10, [{ p: "Source IP, source port, destination IP, destination port, protocol. The first thing you isolate in any network alert." }]),
-        L("The handshake, as a log line", "Reading", 11, [{ p: "SYN, SYN-ACK, ACK. A half-open connection tells you who scanned you." }]),
-        L("DNS and what it leaks", "Reading", 9, [{ p: "Resolution path, caching, and why DNS is the quietest place to hide." }]),
-        L("What TLS hides and exposes", "Reading", 9, [{ p: "SNI, certificate names, and the metadata that survives encryption." }]),
-        L("The data ladder", "Reading", 10, [{ p: "Full packet, session, transaction, statistical, metadata, alert. What you can answer at each level." }]),
-        L("Wireshark on your own traffic", "Practice", 16, [{ p: "Isolate a session by 5-tuple, follow the stream, filter DNS, cross-check against netstat." }])
+        L("The 5-tuple", "Reading", 11, [
+          { p: "Source IP, source port, destination IP, destination port, protocol. Five values that identify one conversation. Almost every network alert you will triage is a question about a 5-tuple: is this one normal for this host." },
+          { p: "The important asymmetry is the port. The destination port is a service (443 is HTTPS, 53 is DNS, 3389 is RDP). The source port is chosen by the client, usually high and random, and means nothing on its own. So when you read a firewall log, read the destination port as the service and the source port as a serial number for that conversation." },
+          { code: "# the same session, seen three ways\nfirewall:  10.0.4.19:51422 -> 142.250.183.4:443   allow\nnetstat:   10.0.4.19:51422 ESTABLISHED 142.250.183.4:443\nsysmon 3:  10.0.4.19:51422 -> 142.250.183.4:443   chrome.exe" },
+          { callout: { eyebrow: "The one thing to remember", p: "Isolate first, interpret second. Write the 5-tuple down before you decide whether it is suspicious, or the noise will decide for you." } },
+          { p: "Direction matters too. A host that opens 400 connections to one address in a minute is a different story from one address opening 400 to a host. The tuple tells you which way round it is." }
+        ]),
+        L("The handshake, as a log line", "Reading", 11, [
+          { p: "A TCP connection opens with three packets: SYN, SYN-ACK, ACK. When a sensor writes that down, you get the evidence of who started the conversation and who answered." },
+          { ul: ["<strong>SYN then SYN-ACK</strong>: the service is listening and answered. A real connection.", "<strong>SYN then RST</strong>: the port is closed. The host is alive, nothing is listening there.", "<strong>SYN with no reply</strong>: something dropped it, usually a firewall, or the host is down."] },
+          { p: "A run of SYNs from one source across many destination ports, with RSTs coming back, is a port scan. A run with no replies at all is a scan that a firewall absorbed, which is still worth knowing about: someone is looking." },
+          { code: "# a scan, in tshark terms\ntshark -r scan.pcapng -Y \"tcp.flags.syn==1 && tcp.flags.ack==0\" \\\n  -T fields -e ip.src -e tcp.dstport | sort | uniq -c | sort -rn | head\n  47  192.168.56.20  22\n  47  192.168.56.20  80\n  47  192.168.56.20  443" },
+          { callout: { eyebrow: "Why defenders care", p: "A half-open connection is the cheapest evidence of intent you will ever get. No payload, no malware, just a host asking for doors." } }
+        ]),
+        L("DNS and what it leaks", "Reading", 10, [
+          { p: "Before almost any connection there is a name lookup. That makes DNS the quietest place to watch, and the quietest place to hide." },
+          { p: "The resolution path matters: client asks its resolver, the resolver walks from the root down, the answer comes back and is cached for its TTL. Most enterprise DNS logs are from the resolver, not the client, which means you see the query but not always who asked." },
+          { ul: ["<strong>Long, random subdomains</strong> under one domain: DNS tunnelling, data going out a character at a time.", "<strong>Many NXDOMAIN answers</strong> in a row: a domain generation algorithm, or a typo-squatting campaign.", "<strong>A sudden new domain</strong> that resolves and is contacted within minutes: usually a payload fetch or a C2 check-in."] },
+          { code: "# what a tunnelling query looks like\nquery: aGVsbG8td29ybGQtdGhpcy1pcy1kYXRh.exfil.example.com   type=A\n# base64 in the label, one domain, hundreds of queries, all TXT or A" },
+          { p: "DNS over HTTPS hides the query from your resolver, which is exactly why it appears in attacks. If you cannot see the query, you can still see the pattern: one host talking to one DoH endpoint in a steady rhythm." }
+        ]),
+        L("What TLS hides and exposes", "Reading", 10, [
+          { p: "TLS encrypts the content and leaves the metadata. For a defender, the metadata is usually enough to make a decision, and knowing exactly what is left is the difference between a guess and a finding." },
+          { ul: ["<strong>Hidden</strong>: the URL path, the body, the response, the headers, the credentials.", "<strong>Exposed</strong>: the destination IP, the port, the SNI hostname (usually), the certificate subject and issuer, the certificate's age, the handshake size and timing, and the volume in each direction."] },
+          { p: "A brand-new certificate on a domain three days old, contacted by one workstation at 3am, is a finding even though you cannot read a byte of the traffic. Conversely, a certificate issued to a household name and a normal traffic volume is a much weaker signal." },
+          { code: "# the fields worth logging from a TLS handshake\nserver_name (SNI) | issuer | not_before | ja3 | bytes_out | bytes_in\n\n# a JA3 fingerprint groups clients that share a TLS stack\n# the same JA3 from 40 different hosts is normal; one odd JA3 from one host is not" },
+          { callout: { eyebrow: "Rule of thumb", p: "When you cannot see inside, judge the wrapper: who issued the certificate, how old it is, and whether this host has ever talked to that name before." } }
+        ]),
+        L("The data ladder", "Reading", 11, [
+          { p: "There are six levels of network evidence, and each answers a different question. Knowing which level you are on stops you promising an answer the data cannot give." },
+          { ul: ["<strong>Full packet capture</strong>: everything. Answers any question, costs the most to store, and is rarely kept for long.", "<strong>Session</strong>: who talked to whom, how much, how long. NetFlow. Cheap and everywhere.", "<strong>Transaction</strong>: one request and its response, such as a DNS query or an HTTP request line.", "<strong>Statistical</strong>: counts and rates over time. Good for spotting a change, useless for attribution.", "<strong>Metadata</strong>: certificate, user agent, file name. The layer that usually decides a verdict.", "<strong>Alert</strong>: what a rule already decided. The narrowest, and where L1 starts."] },
+          { p: "The practical consequence: if all you have is a flow record, you can say a host sent 900 MB to an unfamiliar address, and you cannot say what it was. Say that, rather than implying you know." },
+          { callout: { eyebrow: "For the ticket", p: "Name the level. 'NetFlow shows 900 MB outbound to a first-seen address' is a defensible sentence. 'Data was exfiltrated' is a claim the flow record cannot support." } }
+        ]),
+        L("Rule-based vs behavioural detection", "Reading", 10, [
+          { p: "Two ways to catch something on the network. Rules match what you know: this string, this port, this signature. Behaviour describes what normal looks like and flags the difference." },
+          { ul: ["<strong>Rules</strong> are precise, explainable, and blind to anything they have not been told about. A Snort signature for a known C2 user agent will never fire on a new one.", "<strong>Behaviour</strong> catches the unknown and drowns you in false positives until it is tuned. 'This host normally sends 2 MB a day and sent 900 MB' is behavioural."] },
+          { p: "In practice you need both, and you need to know which one produced the alert you are reading, because it changes what a false positive means. A rule that fires wrongly is a bad rule. A behaviour that fires wrongly is a baseline that needs another exception." },
+          { p: "This is also where most L1 time is lost. A behavioural alert with no baseline is an opinion. Ask what the baseline is before you spend an hour on it." }
+        ])
       ],
       practical: {
         slug: "wireshark-5tuple", title: "Isolate one session", min: 60, xp: 180,
@@ -284,7 +318,21 @@ window.COURSE = {
         good: "One session written down as a 5-tuple, the stream content in a sentence, and the matching netstat line.",
         hint: "Start with the filter, not the scroll. A 2-minute capture is thousands of packets; the 5-tuple is what turns it into one."
       },
-      test: { count: 10, pass: 80, questions: [] }
+      test: {
+        count: 10, pass: 80,
+        questions: [
+          { cat: "5-tuple", q: "Which five values identify a session?", opts: ["IP, MAC, port, protocol, VLAN", "Source IP, source port, destination IP, destination port, protocol", "Hostname, IP, port, user, time", "Source IP, destination IP, payload, protocol, TTL"], a: 1, why: "That is the 5-tuple. Everything else is context around it." },
+          { cat: "5-tuple", q: "What does the destination port usually tell you?", opts: ["Which client made the request", "Which service is being reached", "How much data will flow", "Whether the traffic is encrypted"], a: 1, why: "443 HTTPS, 53 DNS, 3389 RDP. The source port is the client's random serial number." },
+          { cat: "Handshake", q: "SYN sent, RST returned. What does that mean?", opts: ["The service is listening", "The host is up but nothing is listening on that port", "A firewall dropped the packet", "The host is down"], a: 1, why: "RST means the host answered and refused. No reply at all is the firewall or a dead host." },
+          { cat: "Handshake", q: "Many SYNs across many ports from one source is what?", opts: ["A backup job", "A port scan", "DNS resolution", "Normal browsing"], a: 1, why: "Sequential SYNs across ports, with RSTs coming back, is the signature of a scan." },
+          { cat: "DNS", q: "Hundreds of queries for long random labels under one domain suggests what?", opts: ["Normal CDN behaviour", "DNS tunnelling", "A typo in the resolver config", "Cache poisoning"], a: 1, why: "Encoded data in the label, many queries, one domain: data leaving through DNS." },
+          { cat: "DNS", q: "What is a run of NXDOMAIN answers from one host usually?", opts: ["A broken resolver", "A domain generation algorithm trying names", "A phishing email", "A failed backup"], a: 1, why: "A DGA tries many names until one resolves. The NXDOMAIN run is the pattern." },
+          { cat: "TLS", q: "Which of these does TLS NOT hide?", opts: ["The URL path", "The request body", "The destination IP and SNI hostname", "The cookies"], a: 2, why: "TLS hides content. The IP, the SNI and the certificate are still visible metadata." },
+          { cat: "TLS", q: "A three-day-old certificate on a domain seen for the first time, contacted at 3am, is what?", opts: ["Nothing to act on", "A finding worth escalating even without payload visibility", "Proof of malware", "A CDN artefact"], a: 1, why: "You cannot read the traffic, but certificate age plus first contact plus timing is a defensible signal." },
+          { cat: "Data ladder", q: "All you have is a NetFlow record. What can you defensibly claim?", opts: ["The file that was transferred", "The volume, endpoints and timing of the connection", "The user who did it", "The malware family"], a: 1, why: "Flow gives volume, endpoints and timing. Anything about content is beyond that level." },
+          { cat: "Detection", q: "A behavioural alert fires with no baseline defined. What is the problem?", opts: ["Nothing, behavioural is always better", "It is an opinion until a baseline exists, so the false positive rate is unknowable", "It cannot be tuned", "It only works on Windows"], a: 1, why: "Behaviour needs a definition of normal. Without one, you cannot say whether the alert means anything." }
+        ]
+      }
     },
 
     {
