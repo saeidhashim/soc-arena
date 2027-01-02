@@ -146,6 +146,9 @@ function nextPractical() {
 const lessonUrl = (m, i) => "lesson.html?m=" + m.slug + "&l=" + i;
 const modUrl = (m) => "module.html?m=" + m.slug;
 const pracUrl = (m) => "practical.html?p=" + m.practical.slug;
+// Any first entry into a module that has not been started lands on its opening video.
+const modVideo = (m) => COURSE.videos.find(v => v.module === m.num && v.file);
+const entryUrl = (m, i) => (!doneCount(m) && modVideo(m) && Number(i) === 0) ? modUrl(m) : lessonUrl(m, i);
 
 function greeting() {
   const h = new Date().getHours();
@@ -247,12 +250,14 @@ const backHome = '<a class="backlink" href="index.html">← Home</a>';
 
 function topbar(active) {
   const nav = [
-    ["learn", "Learn", "index.html"],
+    ["learn", "Learn", "learn.html"],
     ["practice", "Practice", "practice.html"],
     ["progress", "How you're doing", "progress.html"],
     ["notes", "Your notes", "notes.html"]
   ];
+  const homeIcon = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 10.4 12 3.8l8.2 6.6"/><path d="M6.4 9.6V19a1 1 0 0 0 1 1h9.2a1 1 0 0 0 1-1V9.6"/></svg>`;
   return `<header class="topbar"><canvas class="banner-fx" aria-hidden="true"></canvas><div class="topbar-inner">
+    <a class="homebtn" href="index.html" aria-label="Home" title="Home">${homeIcon}</a>
     <nav class="nav">${nav.map(([k, t, h]) => `<a href="${h}" data-k="${k}" class="${k === active ? "on" : ""}">${t}</a>`).join("")}</nav>
     <div class="bar-right">
       <span id="acct"><span class="me">SH</span></span>
@@ -307,14 +312,13 @@ function home() {
           <div class="meta">Module ${m.num} · ${esc(m.title)}</div>
           <h2>${esc(l.t)}</h2>
           <div class="btn-row">
-            <a class="btn" href="${lessonUrl(m, i)}">${isDone(m, i) ? "Open lesson" : "Resume lesson"}</a>
+            <a class="btn" href="${entryUrl(m, i)}">${isDone(m, i) ? "Open lesson" : "Resume lesson"}</a>
           </div>
         </div>
       </div>
     </div>
 
     <div class="hero-word"><canvas class="hero-dots" aria-hidden="true"></canvas></div>
-    <p class="homefoot"><a href="path.html">22 modules, 5 phases · see the path</a></p>
   </div>`;
   startHomeDots();
   fitHome();
@@ -405,6 +409,11 @@ function modulePage() {
         <div class="card">
           <div class="card-head"><h2>Lessons</h2><span class="note">${doneCount(m)} of ${m.lessons.length} done</span></div>
           <div class="lessons">
+            ${mv ? `<a class="lesson-row vidrow" href="#" onclick="App.playOpening();return false;">
+              <span class="n">▶</span>
+              <span class="t">Introduction video</span>
+              <span class="mins">${mv.min} min</span><span class="state current">▸</span>
+            </a>` : ""}
             ${m.lessons.map((l, i) => {
               const done = isDone(m, i);
               const unlocked = i === 0 || isDone(m, i - 1);
@@ -842,25 +851,25 @@ function notesPage() {
       return `<div class="note-card">
         <div class="h"><span class="t">${esc(l ? l.t : k)}</span><span class="m">Module ${m ? m.num : "?"} · lesson ${Number(li) + 1}</span></div>
         <div style="font-size:15px;color:var(--graphite);white-space:pre-wrap">${esc(S.notes[k])}</div>
-        <div style="margin-top:12px"><a class="btn ghost sm" href="${lessonUrl(m, Number(li))}">Open the lesson</a></div>
+        <div style="margin-top:12px"><a class="btn ghost sm" href="${entryUrl(m, Number(li))}">Open the lesson</a></div>
       </div>`;
     }).join("") : (() => {
       const cm = currentModule();
       return `<div class="empty-notes">
-        <a class="btn ghost sm" href="${cm ? modUrl(cm) : "path.html"}">${cm ? "Open Module " + cm.num + " · " + esc(cm.title) : "See the path"}</a>
+        <a class="btn ghost sm" href="${cm ? modUrl(cm) : "learn.html"}">${cm ? "Open Module " + cm.num + " · " + esc(cm.title) : "See all modules"}</a>
       </div>`;
     })()}`;
 }
 
-/* ---------------- path ---------------- */
-function pathPage() {
+/* ---------------- learn: every module, every lesson ---------------- */
+function learnPage() {
   mount("learn");
   const page = $("#page");
   page.innerHTML = `
     ${backHome}
     <div class="page-head">
       <div style="flex:1">
-        <h1>Your path</h1>
+        <h1>All modules</h1>
         <p class="sub">5 phases · 22 modules · ${overallPct()}% complete · ${totalDone()} of ${totalLessons()} lessons</p>
       </div>
     </div>
@@ -887,7 +896,7 @@ function pathPage() {
                 const inner = `<span class="n">${String(n + 1).padStart(2, "0")}</span>
                   <span class="t">${esc(l.t)}</span>
                   <span class="mins">${lmin(l)} min</span>${state}`;
-                return unlocked ? `<a class="lesson-row ${ldone ? "done" : ""}" href="${lessonUrl(mod, n)}">${inner}</a>`
+                return unlocked ? `<a class="lesson-row ${ldone ? "done" : ""}" href="${entryUrl(mod, n)}">${inner}</a>`
                                 : `<div class="lesson-row locked">${inner}</div>`;
               }).join("")}</div>
             </div>`;
@@ -951,6 +960,13 @@ function authPage() {
       <button class="btn quiet block" onclick="App.magic()">Email me a sign-in link instead</button>
     </div>`);
   window.__authMode = "in";
+}
+
+function playOpening() {
+  const v = document.querySelector(".module-video .video-el");
+  if (!v) return;
+  v.scrollIntoView({ block: "center", behavior: "smooth" });
+  try { v.play(); } catch (e) {}
 }
 
 function authTab(mode) {
@@ -1041,19 +1057,19 @@ function saveName() {
   toast('Saved. Hello, ' + v);
 }
 
-window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), finishNext, saveName, askReset, closeReset, doReset, saveNote, pick, next, retake, submitPractical, showHint, authTab, authGo, magic, signOut, navigate, rerender: () => renderRoute() };
+window.App = { finish: (slug, i) => completeLesson(getMod(slug), i), finishNext, saveName, askReset, closeReset, doReset, saveNote, pick, next, retake, submitPractical, showHint, playOpening, authTab, authGo, magic, signOut, navigate, rerender: () => renderRoute() };
 
-const MAP = { home, module: modulePage, lesson: lessonPage, video: videoPage, test: testPage, practical: practicalPage, practice: practicePage, progress: progressPage, notes: notesPage, path: pathPage, auth: authPage };
+const MAP = { home, module: modulePage, lesson: lessonPage, video: videoPage, test: testPage, practical: practicalPage, practice: practicePage, progress: progressPage, notes: notesPage, learn: learnPage, auth: authPage };
 const ROUTES = {
   "": "home", "index.html": "home", "module.html": "module", "lesson.html": "lesson",
   "video.html": "video", "test.html": "test", "practical.html": "practical",
   "practice.html": "practice", "progress.html": "progress", "notes.html": "notes",
-  "path.html": "path", "auth.html": "auth"
+  "learn.html": "learn", "path.html": "learn", "auth.html": "auth"
 };
 const TITLES = {
   home: "Learn", module: "Module", lesson: "Lesson", video: "Video", test: "Test",
   practical: "Practical", practice: "Practice", progress: "How you're doing",
-  notes: "Your notes", path: "Your path", auth: "Sign in"
+  notes: "Your notes", learn: "Learn", path: "Learn", auth: "Sign in"
 };
 
 function routeName() {
