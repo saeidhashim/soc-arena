@@ -359,6 +359,31 @@ function modulePage() {
   const testReady = testOpen(m);
   const mv = COURSE.videos.find(v => v.module === m.num && v.file);
 
+  const started = doneCount(m) > 0;
+
+  // A module that has not been started opens on its video, then hands over to lesson 1.
+  if (!started && mv) {
+    page.innerHTML = `
+      <div class="crumb"><a href="index.html">Learn</a> / Phase ${m.phase} · ${esc(phase(m.phase).name)}</div>
+      <div class="page-head">
+        <div style="flex:1">
+          <h1 class="sm">Module ${m.num} · ${esc(m.title)}</h1>
+        </div>
+      </div>
+      <div class="open-stage">
+        <div class="open-eyebrow">Opening video · ${mv.min} min</div>
+        <video class="video-el" controls playsinline preload="metadata" poster="poster.png">
+          <source src="${mv.file}" type="video/mp4">
+        </video>
+        <div class="mv-meta">${esc(mv.title)}</div>
+        <div class="open-actions">
+          <a class="btn" href="${lessonUrl(m, 0)}">Start lesson 1</a>
+          <span class="open-note">${m.lessons.length} lessons · about ${hoursLabel(modMins(m))}</span>
+        </div>
+      </div>`;
+    return;
+  }
+
   page.innerHTML = `
     <div class="crumb"><a href="index.html">Learn</a> / Phase ${m.phase} · ${esc(phase(m.phase).name)}</div>
     <div class="page-head">
@@ -372,7 +397,7 @@ function modulePage() {
       <video class="video-el" controls playsinline preload="metadata" poster="poster.png">
         <source src="${mv.file}" type="video/mp4">
       </video>
-      <div class="mv-meta">${esc(mv.title)} · ${mv.min} min</div>
+      <div class="mv-meta">Opening video · ${esc(mv.title)} · ${mv.min} min</div>
     </div>` : ""}
 
     <div class="split">
@@ -831,36 +856,47 @@ function notesPage() {
 function pathPage() {
   mount("learn");
   const page = $("#page");
-  const cp = currentPhase();
   page.innerHTML = `
     ${backHome}
     <div class="page-head">
       <div style="flex:1">
         <h1>Your path</h1>
-        <p class="sub">5 phases · 22 modules · ${overallPct()}% complete</p>
+        <p class="sub">5 phases · 22 modules · ${overallPct()}% complete · ${totalDone()} of ${totalLessons()} lessons</p>
       </div>
     </div>
 
     ${COURSE.phases.map(p => {
       const list = phaseMods(p.id);
       const lessons = list.reduce((a, x) => a + x.lessons.length, 0);
+      const nowMod = currentModule();
       return `<div id="phase-${p.id}">
         <div class="section-title"><h2>Phase ${p.id} · ${esc(p.name)}</h2><span class="note">${list.length} modules · ${lessons} lessons</span></div>
-        <div class="mod-grid">
-          ${list.map(m => {
-            const pct = modPct(m);
-            const done = pct === 100;
-            const now = m.num === currentModule().num;
-            return `<a class="mod-card ${done ? "done" : ""} ${now ? "now" : ""}" href="${modUrl(m)}">
-              <div class="mn">Module ${String(m.num).padStart(2, "0")}</div>
-              <div class="mt">${esc(m.title)}</div>
-              <div class="mm">${doneCount(m)} of ${m.lessons.length}${done ? " · done" : ""}</div></a>`;
+        <div class="path-mods">
+          ${list.map(mod => {
+            const now = mod.num === nowMod.num;
+            return `<div class="path-mod">
+              <a class="pm-head${now ? " now" : ""}" href="${modUrl(mod)}">
+                <span class="pm-n">${String(mod.num).padStart(2, "0")}</span>
+                <span class="pm-t">${esc(mod.title)}</span>
+                <span class="pm-m">${doneCount(mod)} of ${mod.lessons.length} · about ${hoursLabel(modMins(mod))}</span>
+              </a>
+              <div class="lessons">${mod.lessons.map((l, n) => {
+                const ldone = isDone(mod, n);
+                const unlocked = n === 0 || isDone(mod, n - 1);
+                const state = ldone ? `<span class="state done">✓</span>` : unlocked ? `<span class="state current">▸</span>` : `<span class="state locked">•</span>`;
+                const inner = `<span class="n">${String(n + 1).padStart(2, "0")}</span>
+                  <span class="t">${esc(l.t)}</span>
+                  <span class="mins">${lmin(l)} min</span>${state}`;
+                return unlocked ? `<a class="lesson-row ${ldone ? "done" : ""}" href="${lessonUrl(mod, n)}">${inner}</a>`
+                                : `<div class="lesson-row locked">${inner}</div>`;
+              }).join("")}</div>
+            </div>`;
           }).join("")}
         </div>
       </div>`;
     }).join("")}
 
-    <div style="margin-top:26px;font-size:14px;color:var(--ash)">Certificate at 100% · <a href="syllabus.pdf" target="_blank" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">full syllabus (PDF)</a></div>`;
+    <div style="margin-top:30px;font-size:14px;color:var(--ash)">Certificate at 100% · <a href="syllabus.pdf" target="_blank" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">full syllabus (PDF)</a></div>`;
 }
 
 /* ---------------- auth ---------------- */
